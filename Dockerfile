@@ -3,6 +3,8 @@ WORKDIR /ui
 COPY package*.json ./
 RUN npm ci --no-audit --no-fund
 COPY src src
+COPY showcase showcase
+COPY evaluation/results.json evaluation/
 COPY public public
 COPY tsconfig.json vite.config.js index.html ./
 RUN npm run build

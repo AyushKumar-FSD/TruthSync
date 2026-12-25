@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "build": "tsc --noEmit && vite build",
+    "build:showcase": "tsc --noEmit && vite build --mode showcase --outDir dist-showcase",
     "dev": "node run.mjs dev",
     "start": "node run.mjs start",
     "test:ui": "playwright test",

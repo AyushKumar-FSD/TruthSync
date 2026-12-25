@@ -6,6 +6,7 @@ import {
   labels,
   statuses,
   request,
+  showcase,
   useAction,
   useApp,
   useData,
@@ -412,7 +413,11 @@ export function Demo() {
             {step === 0 ? <RefreshCw /> : step === 1 ? <ShieldCheck /> : <ArrowRight />}
             {['Publish v2 & recheck', 'Apply correction', 'Verify a response'][step]}
           </button>
-          <small>This example runs in an isolated database. Your saved responses stay unchanged.</small>
+          <small>
+            {showcase
+              ? 'This tour replays results from an isolated sample database.'
+              : 'This example runs in an isolated database. Your saved responses stay unchanged.'}
+          </small>
         </div>
       ) : (
         <Loading error={error} />
@@ -468,7 +473,7 @@ export function API() {
   const [copied, set] = useState(false)
   const snippet =
     'const response = await fetch("' +
-    location.origin +
+    (showcase ? 'https://your-truthsync-host.example' : location.origin) +
     base +
     '/verify", {\n  method: "POST",\n  headers: {\n    "Content-Type": "application/json",\n    "Authorization": "Bearer " + process.env.TRUTHSYNC_VERIFY_KEY\n  },\n  body: JSON.stringify({\n    text: "You can request a refund within 30 days.",\n    as_of: "2026-12-24"\n  })\n})\nif (!response.ok) throw new Error(await response.text())\nconst { status, claims } = await response.json()'
   return (
@@ -480,8 +485,10 @@ export function API() {
           <code>POST /api/sandbox/preview</code>
         </div>
         <p className="muted">
-          Runs against demo policies without saving a response. Change the date to January 2026 and
-          compare.
+          {showcase
+            ? 'The sample replays a saved API result. Edit the claim to send a live request.'
+            : 'Runs against demo policies without saving a response.'}{' '}
+          Change the date to January 2026 and compare.
         </p>
         <label>
           Request text

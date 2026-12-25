@@ -8,6 +8,7 @@ data/
 models/
 node_modules/
 dist/
+dist-showcase/
 test-results/
 *.zip
 *.db*

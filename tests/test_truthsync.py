@@ -386,6 +386,20 @@ class ApiTest(unittest.TestCase):
                 self.client.post("/api/demo/preview", json={"text": demo.OLD[0]}).status_code, 200
             )
 
+    def test_static_frontend_only_has_public_preview_access(self):
+        origin = "https://demo.example.org"
+        with patch.object(app, "PUBLIC", True), patch.object(app, "DEMO_ORIGIN", origin):
+            for host, route, expected in [
+                (origin, "demo/preview", 200),
+                (origin, "workspace/preview", 403),
+                (origin, "demo/verify", 403),
+                (origin + ".invalid", "demo/preview", 403),
+            ]:
+                r = self.client.post(
+                    "/api/" + route, headers={"origin": host}, json={"text": demo.OLD[0]}
+                )
+                self.assertEqual(r.status_code, expected)
+
     def test_scanned_pdf(self):
         from PIL import Image, ImageDraw, ImageFont
 

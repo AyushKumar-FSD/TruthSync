@@ -36,6 +36,8 @@ jobs:
           TRUTHSYNC_TEST_DATABASE: postgresql://ci:ci_only@localhost:5432/truthsync_test
       - run: npx playwright install --with-deps chromium
       - run: npm run test:ui
+      - run: npm run build:showcase
+      - run: SHOWCASE=1 npm run test:ui
       - run: docker build -t truthsync:test .
       - name: Check the isolated demo
         run: |

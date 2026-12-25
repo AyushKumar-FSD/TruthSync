@@ -1,3 +1,12 @@
+.showcase-status {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 12px;
+}
 .intro {
   background:
     radial-gradient(ellipse at 82% 39%, #ede8ff 0%, transparent 45%),

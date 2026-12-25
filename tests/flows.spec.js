@@ -1,6 +1,37 @@
 import { test, expect } from '@playwright/test'
 import { mkdirSync, writeFileSync } from 'node:fs'
 
+if (process.env.SHOWCASE === '1') {
+  test.beforeEach(async ({ page }) => {
+    // The entire tour must work without the inference service.
+    await page.route('https://truthsync-g1ya.onrender.com/**', (route) => route.abort())
+  })
+
+  test('A sleeping verifier never blocks the tour or fabricates a custom verdict', async ({ page }) => {
+    let health
+    await page.route('**/api/health', (route) => {
+      health = route
+    })
+    await page.goto('/')
+    await expect(page.locator('.proof .badge')).toHaveText('Outdated')
+    await page.getByRole('button', { name: '60-second tour' }).click()
+    await page.getByRole('button', { name: 'Publish v2 & recheck' }).click()
+    await expect(page.locator('dialog .correction')).toContainText('15 days')
+    await health.abort()
+    await page.unroute('**/api/health')
+    await page.goto('/?test=custom#lab')
+    await page.getByLabel('Assistant answer').fill('A brand new policy claim.')
+    await page.getByRole('button', { name: 'Check answer' }).click()
+    await expect(page.getByText(/Live verification is unavailable/)).toBeVisible()
+    await expect(page.locator('article.finding')).toHaveCount(0)
+    await page.goto('/#verifications')
+    await page.getByLabel('Search responses').fill('refund')
+    await expect(page.locator('tbody tr').first()).toContainText(/refund/i)
+    await page.locator('tbody tr').first().click()
+    await expect(page.locator('dialog .evidence').first()).toBeVisible()
+  })
+}
+
 test('Walk through a policy change, replay, correction and evaluation', async ({ page }) => {
   const errors = []
   page.on('pageerror', (e) => errors.push(e.message))

@@ -2,6 +2,7 @@
 !package.json
 !package-lock.json
 !src/
+!showcase/
 !tsconfig.json
 !vite.config.js
 !index.html

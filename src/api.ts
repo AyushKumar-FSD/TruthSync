@@ -1,5 +1,14 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 
+export const showcase = import.meta.env.MODE === 'showcase'
+const server = showcase ? 'https://truthsync-g1ya.onrender.com' : ''
+// A real visit starts one connection. Rendering samples never waits for this call.
+export const connected = showcase
+  ? fetch(server + '/api/health', { credentials: 'omit', signal: AbortSignal.timeout(90000) })
+      .then(async (r) => r.ok && (await r.json()).demo === true)
+      .catch(() => false)
+  : Promise.resolve(true)
+
 export const labels = {
   verified: 'Verified',
   outdated: 'Outdated',
@@ -126,18 +135,32 @@ export async function request<T>(
   signal?: AbortSignal,
   csv = false,
 ): Promise<T> {
+  if (showcase) {
+    const cached = await (await import('./showcase')).replay(url, body)
+    if (cached !== undefined) return cached as T
+    if (!body || !['/api/demo/chat', '/api/demo/preview', '/api/sandbox/preview'].includes(url))
+      throw new Error('This action is unavailable in the read-only demo.')
+    await connected
+    signal?.throwIfAborted()
+  }
   const headers: Record<string, string> = {}
-  if (token) headers.Authorization = 'Bearer ' + token
+  if (token && !showcase) headers.Authorization = 'Bearer ' + token
   const pdf = body instanceof File
   if (body) headers['Content-Type'] = pdf ? 'application/pdf' : 'application/json'
-  const res = await fetch(url, {
+  const res = await fetch(server + url, {
     method: body ? 'POST' : 'GET',
-    signal,
+    signal: showcase
+      ? AbortSignal.any([...(signal ? [signal] : []), AbortSignal.timeout(90000)])
+      : signal,
     headers,
     body: pdf ? body : JSON.stringify(body),
+  }).catch((error) => {
+    if (showcase && !signal?.aborted)
+      throw new Error('Live verification is unavailable right now. Retry or choose a sample.')
+    throw error
   })
   if (!res.ok) {
-    if (res.status === 401) window.dispatchEvent(new Event('locked'))
+    if (res.status === 401 && !showcase) window.dispatchEvent(new Event('locked'))
     const { detail } = await res.json().catch(() => ({}))
     throw new Error(Array.isArray(detail) ? detail[0].msg : detail || 'Request failed. Please retry.')
   }
@@ -182,6 +205,7 @@ export const dateLabel = (d: string, year = true) =>
     timeZone: 'UTC',
   })
 export function ago(d: string) {
+  if (showcase) return dateLabel(d)
   const m = Math.floor((Date.now() - Date.parse(d)) / 60000)
   if (m < 1) return 'Just now'
   if (m < 60) return m + ' min ago'

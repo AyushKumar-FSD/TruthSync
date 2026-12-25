@@ -5,6 +5,7 @@ const windows = process.platform === 'win32'
 const local = windows ? '.venv\\Scripts\\python.exe' : '.venv/bin/python'
 const python = existsSync(local) ? local : 'python'
 const baseURL = 'http://127.0.0.1:8217'
+const staticDemo = process.env.SHOWCASE === '1'
 export default defineConfig({
   testDir: 'tests',
   testMatch: '*.spec.js',
@@ -18,8 +19,12 @@ export default defineConfig({
     screenshot: 'only-on-failure',
   },
   webServer: {
-    command: python + ' -m uvicorn --app-dir tests webserver:app --port 8217 --log-level warning',
-    url: baseURL + '/api/health',
+    command:
+      python +
+      (staticDemo
+        ? ' -m http.server 8217 --bind 127.0.0.1 --directory dist-showcase'
+        : ' -m uvicorn --app-dir tests webserver:app --port 8217 --log-level warning'),
+    url: baseURL + (staticDemo ? '/' : '/api/health'),
     timeout: 90000,
     env: {
       TRUTHSYNC_DATA: 'test-results/web-' + randomUUID(),

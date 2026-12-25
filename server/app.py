@@ -19,6 +19,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from pypdf import PdfReader
 from starlette.concurrency import run_in_threadpool
+from starlette.middleware.cors import CORSMiddleware
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from . import store, chat, access, ocr
@@ -27,6 +28,11 @@ from .engine import DATE, Knowledge, split
 ROOT = Path(__file__).resolve().parents[1]
 DATA = Path(os.getenv("TRUTHSYNC_DATA", ROOT / "data"))
 PUBLIC = os.getenv("TRUTHSYNC_PUBLIC_DEMO") == "1"
+DEMO_ORIGIN = os.getenv("TRUTHSYNC_DEMO_ORIGIN") if PUBLIC else None
+if DEMO_ORIGIN:
+    parsed = urlparse(DEMO_ORIGIN)
+    if parsed.scheme != "https" or not parsed.hostname or DEMO_ORIGIN != "https://" + parsed.hostname:
+        raise RuntimeError("TRUTHSYNC_DEMO_ORIGIN must be a single HTTPS origin without a path.")
 SPACES = ("demo",) if PUBLIC else ("demo", "workspace")
 LOG = logging.getLogger("uvicorn.error")
 KEY = os.getenv("TRUTHSYNC_KEY")
@@ -131,7 +137,7 @@ async def protect(request: Request, call_next):
         return JSONResponse({"status": "ok", "demo": PUBLIC})
     if route.startswith("/api/"):
         origin = request.headers.get("origin")
-        if origin and urlparse(origin).netloc != request.headers.get("host"):
+        if origin and origin != DEMO_ORIGIN and urlparse(origin).netloc != request.headers.get("host"):
             return JSONResponse({"detail": "Origin not allowed."}, 403)
         name, role = "local", "admin"
         if PUBLIC:
@@ -192,6 +198,16 @@ async def protect(request: Request, call_next):
             )
         )
     return response
+
+
+# Only the public, read-only instance accepts requests from a separate demo site.
+if DEMO_ORIGIN:
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=[DEMO_ORIGIN],
+        allow_methods=["GET", "POST"],
+        allow_headers=["Content-Type"],
+    )
 
 
 @app.exception_handler(ValueError)

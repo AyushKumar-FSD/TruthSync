@@ -36,6 +36,8 @@ import { TimeMachine, Impact } from './temporal'
 import { Playground } from './playground'
 import {
   ago,
+  showcase,
+  connected,
   pages,
   spaces,
   unlock,
@@ -294,7 +296,7 @@ function App() {
   const [dest, query = ''] = hash.split('?')
   const page = Object.hasOwn(pages, dest) ? (dest as Page) : 'home'
   const [space, switchTo] = useState<Space>(
-    localStorage.getItem('truthsync-space') === 'workspace' ? 'workspace' : 'demo',
+    !showcase && localStorage.getItem('truthsync-space') === 'workspace' ? 'workspace' : 'demo',
   )
   const [menu, setMenu] = useState(false)
   const [sidebar, toggle] = useState(false)
@@ -303,6 +305,10 @@ function App() {
   const [toast, say] = useState('')
   const [panel, open] = useState<Panel | null>(null)
   const [locked, setLocked] = useState(false)
+  const [live, setLive] = useState<boolean>()
+  useEffect(() => {
+    if (showcase) connected.then(setLive)
+  }, [])
   const base = '/api/' + space
   const { data: summary, error } = useData<Summary>(base + '/summary?days=' + days, version)
   function go(dest: Page, q = '') {
@@ -341,7 +347,7 @@ function App() {
     window.addEventListener('locked', auth)
     window.addEventListener('keydown', keys)
     const timer = setInterval(() => {
-      if (!document.hidden) refresh()
+      if (!showcase && !document.hidden) refresh()
     }, 60000)
     return () => {
       window.removeEventListener('hashchange', onHash)
@@ -424,7 +430,11 @@ function App() {
                   aria-expanded={menu}
                 >
                   <Building2 />
-                  {summary.role === 'visitor' ? 'Read-only demo' : spaces[space]}
+                  {showcase
+                    ? 'Sample workspace'
+                    : summary.role === 'visitor'
+                      ? 'Read-only demo'
+                      : spaces[space]}
                   {summary.role !== 'visitor' && <ChevronDown />}
                 </button>
                 {menu && (
@@ -476,6 +486,18 @@ function App() {
               </button>
             </header>
             <main key={space + hash}>
+              {showcase && (
+                <div role="status" className="showcase-status">
+                  <span>Sample results · Dec 24, 2026</span>
+                  <span>
+                    {live === undefined
+                      ? 'Starting live checks for custom text…'
+                      : live
+                        ? 'Live checks ready for custom text'
+                        : 'Live checks may take longer. Samples are available.'}
+                  </span>
+                </div>
+              )}
               {page === 'overview' && <Dashboard />}
               {page === 'time' && <TimeMachine />}
               {page === 'lab' && <Playground />}
