@@ -1,0 +1,31 @@
+services:
+  db:
+    image: postgres:16-bookworm
+    volumes:
+      - postgres:/var/lib/postgresql/data
+    environment:
+      POSTGRES_USER: truthsync
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Provide a random alphanumeric database password}
+      POSTGRES_DB: truthsync
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U truthsync"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - samples:/app/data
+    environment:
+      TRUTHSYNC_DATABASE_URL: postgresql://truthsync:${POSTGRES_PASSWORD}@db/truthsync
+      TRUTHSYNC_KEY: ${TRUTHSYNC_KEY:?Provide an admin access key}
+      TRUTHSYNC_VERIFY_KEY: ${TRUTHSYNC_VERIFY_KEY:-}
+      TRUTHSYNC_USERS: ${TRUTHSYNC_USERS:-}
+volumes:
+  postgres:
+  samples:

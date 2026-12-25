@@ -1,0 +1,15 @@
+*
+!package.json
+!package-lock.json
+!src/
+!tsconfig.json
+!vite.config.js
+!index.html
+!public/
+!requirements.lock
+!download_model.py
+!server/
+!evaluation/
+**/__pycache__/
+**/*.pyc
+**/.env*

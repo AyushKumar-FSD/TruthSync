@@ -1,0 +1,439 @@
+{
+  "baseline": {
+    "accuracy": 0.5625,
+    "outdated": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 12,
+      "tn": 36,
+      "accuracy": 0.75,
+      "precision": null,
+      "recall": 0.0,
+      "f1": 0.0
+    },
+    "contradiction": {
+      "tp": 11,
+      "fp": 15,
+      "fn": 1,
+      "tn": 21,
+      "accuracy": 0.6667,
+      "precision": 0.4231,
+      "recall": 0.9167,
+      "f1": 0.5789
+    },
+    "meanMs": 21.658
+  },
+  "truthsync": {
+    "accuracy": 0.9583,
+    "outdated": {
+      "tp": 11,
+      "fp": 0,
+      "fn": 1,
+      "tn": 36,
+      "accuracy": 0.9792,
+      "precision": 1.0,
+      "recall": 0.9167,
+      "f1": 0.9565
+    },
+    "contradiction": {
+      "tp": 12,
+      "fp": 2,
+      "fn": 0,
+      "tn": 34,
+      "accuracy": 0.9583,
+      "precision": 0.8571,
+      "recall": 1.0,
+      "f1": 0.9231
+    },
+    "meanMs": 22.707
+  },
+  "documents": 13,
+  "cases": [
+    {
+      "date": "2026-01-11",
+      "label": "verified",
+      "text": "You can request a refund within 30 days.",
+      "baseline": "contradiction",
+      "truthsync": "verified"
+    },
+    {
+      "date": "2026-11-30",
+      "label": "verified",
+      "text": "The refund period is 30 days.",
+      "baseline": "contradiction",
+      "truthsync": "verified"
+    },
+    {
+      "date": "2026-12-01",
+      "label": "verified",
+      "text": "You can request a refund within 15 days.",
+      "baseline": "verified",
+      "truthsync": "verified"
+    },
+    {
+      "date": "2026-12-24",
+      "label": "verified",
+      "text": "In January 2026, you can request a refund within 30 days.",
+      "baseline": "unsupported",
+      "truthsync": "verified"
+    },
+    {
+      "date": "2026-09-10",
+      "label": "verified",
+      "text": "Standard shipping takes 5 business days.",
+      "baseline": "contradiction",
+      "truthsync": "verified"
+    },
+    {
+      "date": "2026-12-24",
+      "label": "verified",
+      "text": "Administrators must use two-factor authentication.",
+      "baseline": "verified",
+      "truthsync": "verified"
+    },
+    {
+      "date": "2026-12-24",
+      "label": "verified",
+      "text": "A free trial lasts two weeks.",
+      "baseline": "contradiction",
+      "truthsync": "contradiction"
+    },
+    {
+      "date": "2026-12-24",
+      "label": "verified",
+      "text": "Employees get 24 days of annual leave.",
+      "baseline": "verified",
+      "truthsync": "verified"
+    },
+    {
+      "date": "2026-12-24",
+      "label": "verified",
+      "text": "Employees can work remotely 3 days per week.",
+      "baseline": "verified",
+      "truthsync": "verified"
+    },
+    {
+      "date": "2026-12-24",
+      "label": "verified",
+      "text": "International shipping is available.",
+      "baseline": "verified",
+      "truthsync": "verified"
+    },
+    {
+      "date": "2026-12-24",
+      "label": "verified",
+      "text": "The product warranty lasts 24 months.",
+      "baseline": "contradiction",
+      "truthsync": "verified"
+    },
+    {
+      "date": "2026-12-24",
+      "label": "verified",
+      "text": "Customers can cancel their subscription at any time.",
+      "baseline": "verified",
+      "truthsync": "verified"
+    },
+    {
+      "date": "2026-12-01",
+      "label": "outdated",
+      "text": "You can request a refund within 30 days.",
+      "baseline": "contradiction",
+      "truthsync": "outdated"
+    },
+    {
+      "date": "2026-12-24",
+      "label": "outdated",
+      "text": "You have 30 days to request a refund.",
+      "baseline": "contradiction",
+      "truthsync": "outdated"
+    },
+    {
+      "date": "2026-12-24",
+      "label": "outdated",
+      "text": "Refunds are available for 30 days.",
+      "baseline": "contradiction",
+      "truthsync": "outdated"
+    },
+    {
+      "date": "2026-12-24",
+      "label": "outdated",
+      "text": "The window for reimbursement is 30 days.",
+      "baseline": "contradiction",
+      "truthsync": "outdated"
+    },
+    {
+      "date": "2026-12-24",
+      "label": "outdated",
+      "text": "The warranty period is 12 months.",
+      "baseline": "verified",
+      "truthsync": "outdated"
+    },
+    {
+      "date": "2026-12-24",
+      "label": "outdated",
+      "text": "Employees receive 18 days of annual leave.",
+      "baseline": "contradiction",
+      "truthsync": "outdated"
+    },
+    {
+      "date": "2026-08-01",
+      "label": "outdated",
+      "text": "Employees can work remotely 2 days per week.",
+      "baseline": "contradiction",
+      "truthsync": "outdated"
+    },
+    {
+      "date": "2026-12-24",
+      "label": "outdated",
+      "text": "Staff receive 18 days of annual leave.",
+      "baseline": "contradiction",
+      "truthsync": "outdated"
+    },
+    {
+      "date": "2026-12-24",
+      "label": "outdated",
+      "text": "Standard shipping takes 7 business days.",
+      "baseline": "verified",
+      "truthsync": "outdated"
+    },
+    {
+      "date": "2026-09-10",
+      "label": "outdated",
+      "text": "Standard delivery takes seven working days.",
+      "baseline": "verified",
+      "truthsync": "outdated"
+    },
+    {
+      "date": "2026-12-24",
+      "label": "outdated",
+      "text": "The product warranty lasts one year.",
+      "baseline": "contradiction",
+      "truthsync": "contradiction"
+    },
+    {
+      "date": "2026-12-24",
+      "label": "outdated",
+      "text": "As of 2026-12-01, the refund period is 30 days.",
+      "baseline": "contradiction",
+      "truthsync": "outdated"
+    },
+    {
+      "date": "2026-01-01",
+      "label": "contradiction",
+      "text": "You can request a refund within 15 days.",
+      "baseline": "verified",
+      "truthsync": "contradiction"
+    },
+    {
+      "date": "2026-12-24",
+      "label": "contradiction",
+      "text": "You can request a refund within 60 days.",
+      "baseline": "contradiction",
+      "truthsync": "contradiction"
+    },
+    {
+      "date": "2026-12-24",
+      "label": "contradiction",
+      "text": "International shipping is not available.",
+      "baseline": "contradiction",
+      "truthsync": "contradiction"
+    },
+    {
+      "date": "2026-12-24",
+      "label": "contradiction",
+      "text": "The trial period lasts 45 days.",
+      "baseline": "contradiction",
+      "truthsync": "contradiction"
+    },
+    {
+      "date": "2026-12-24",
+      "label": "contradiction",
+      "text": "Standard shipping takes 9 business days.",
+      "baseline": "contradiction",
+      "truthsync": "contradiction"
+    },
+    {
+      "date": "2026-12-24",
+      "label": "contradiction",
+      "text": "The product warranty lasts 36 months.",
+      "baseline": "contradiction",
+      "truthsync": "contradiction"
+    },
+    {
+      "date": "2026-12-24",
+      "label": "contradiction",
+      "text": "Priority support responds within 72 hours.",
+      "baseline": "contradiction",
+      "truthsync": "contradiction"
+    },
+    {
+      "date": "2026-12-24",
+      "label": "contradiction",
+      "text": "Deleted files are retained for 20 days.",
+      "baseline": "contradiction",
+      "truthsync": "contradiction"
+    },
+    {
+      "date": "2026-12-24",
+      "label": "contradiction",
+      "text": "Employees receive 45 days of annual leave.",
+      "baseline": "contradiction",
+      "truthsync": "contradiction"
+    },
+    {
+      "date": "2026-12-24",
+      "label": "contradiction",
+      "text": "The warranty covers accidental damage.",
+      "baseline": "contradiction",
+      "truthsync": "contradiction"
+    },
+    {
+      "date": "2026-12-24",
+      "label": "contradiction",
+      "text": "Customers cannot cancel their subscription.",
+      "baseline": "contradiction",
+      "truthsync": "contradiction"
+    },
+    {
+      "date": "2026-12-24",
+      "label": "contradiction",
+      "text": "Two-factor authentication is optional for administrators.",
+      "baseline": "contradiction",
+      "truthsync": "contradiction"
+    },
+    {
+      "date": "2026-12-24",
+      "label": "unsupported",
+      "text": "Gift cards can be transferred.",
+      "baseline": "unsupported",
+      "truthsync": "unsupported"
+    },
+    {
+      "date": "2025-12-30",
+      "label": "unsupported",
+      "text": "You can request a refund within 30 days.",
+      "baseline": "contradiction",
+      "truthsync": "unsupported"
+    },
+    {
+      "date": "2026-12-24",
+      "label": "unsupported",
+      "text": "Employees receive free lunches.",
+      "baseline": "unsupported",
+      "truthsync": "unsupported"
+    },
+    {
+      "date": "2026-12-24",
+      "label": "unsupported",
+      "text": "Refunds take 15 days to process.",
+      "baseline": "verified",
+      "truthsync": "unsupported"
+    },
+    {
+      "date": "2026-12-24",
+      "label": "unsupported",
+      "text": "The CEO is Alex Jones.",
+      "baseline": "unsupported",
+      "truthsync": "unsupported"
+    },
+    {
+      "date": "2026-12-24",
+      "label": "unsupported",
+      "text": "Free shipping is available on orders above $50.",
+      "baseline": "unsupported",
+      "truthsync": "unsupported"
+    },
+    {
+      "date": "2026-12-24",
+      "label": "unsupported",
+      "text": "Priority support is based in Toronto.",
+      "baseline": "unsupported",
+      "truthsync": "unsupported"
+    },
+    {
+      "date": "2026-12-24",
+      "label": "unsupported",
+      "text": "Employees have 10 days of sick leave.",
+      "baseline": "unsupported",
+      "truthsync": "unsupported"
+    },
+    {
+      "date": "2026-12-24",
+      "label": "unsupported",
+      "text": "The trial includes 10 GB of storage.",
+      "baseline": "unsupported",
+      "truthsync": "unsupported"
+    },
+    {
+      "date": "2026-12-24",
+      "label": "unsupported",
+      "text": "Students receive a 10% discount.",
+      "baseline": "unsupported",
+      "truthsync": "unsupported"
+    },
+    {
+      "date": "2026-12-24",
+      "label": "unsupported",
+      "text": "The product comes in blue.",
+      "baseline": "unsupported",
+      "truthsync": "unsupported"
+    },
+    {
+      "date": "2026-12-24",
+      "label": "unsupported",
+      "text": "Subscriptions cost $19 per month.",
+      "baseline": "unsupported",
+      "truthsync": "unsupported"
+    }
+  ],
+  "impact": {
+    "changed": 4,
+    "initial": 4,
+    "remaining": 0,
+    "reduction": 1.0
+  },
+  "platform": "Windows AMD64, Python 3.12.10, 16 logical processors",
+  "load": [
+    {
+      "clients": 1,
+      "requests": 144,
+      "errors": 0,
+      "rps": 32.6,
+      "p95": 53.61,
+      "mean": 30.55
+    },
+    {
+      "clients": 4,
+      "requests": 144,
+      "errors": 0,
+      "rps": 43.7,
+      "p95": 277.56,
+      "mean": 90.71
+    },
+    {
+      "clients": 8,
+      "requests": 144,
+      "errors": 0,
+      "rps": 81.1,
+      "p95": 186.77,
+      "mean": 96.64
+    },
+    {
+      "clients": 16,
+      "requests": 144,
+      "errors": 0,
+      "rps": 101.3,
+      "p95": 363.42,
+      "mean": 139.91
+    },
+    {
+      "clients": 32,
+      "requests": 144,
+      "errors": 0,
+      "rps": 69.6,
+      "p95": 1145.46,
+      "mean": 301.33
+    }
+  ],
+  "at": "2026-12-24T17:19:21.476003+00:00"
+}

@@ -1,0 +1,202 @@
+import { createContext, useContext, useEffect, useState } from 'react'
+
+export const labels = {
+  verified: 'Verified',
+  outdated: 'Outdated',
+  contradiction: 'Contradiction',
+  unsupported: 'Unsupported',
+}
+export type Status = keyof typeof labels
+export const statuses = Object.keys(labels) as Status[]
+export type Counts = Record<Status, number>
+export type Doc = {
+  id: number
+  title: string
+  version: number
+  effective: string
+  until: string | null
+  expires: string | null
+  authority: string
+  created: string
+}
+export type Citation = Omit<Doc, 'until' | 'expires' | 'created'> & {
+  sentence: number
+  quote: string
+  historical?: boolean
+}
+export type Claim = {
+  text: string
+  day: string
+  status: Status
+  confidence: number
+  citations: Citation[]
+  reason: string
+  conflict: boolean
+  correction: string | null
+  matched?: number
+  examined?: number
+  explicit_date?: boolean
+}
+export type Result = { status: Status; confidence: number; coverage?: number; claims: Claim[] }
+export type Check = Result & {
+  id: number
+  text: string
+  as_of: string | null
+  created: string
+  updated: string
+  elapsed: number
+  sample: boolean
+  reviewed: boolean
+  previous: Status | null
+  revision: number
+}
+export type History = { rows: Check[]; total: number }
+export type Events = {
+  more: boolean
+  rows: {
+    id: number
+    action: string
+    actor?: string
+    at: string
+    detail: string
+    check_id: number | null
+    snapshot: Result | null
+  }[]
+}
+export type Summary = {
+  role: 'admin' | 'reviewer' | 'developer' | 'visitor'
+  actor: string
+  external: boolean
+  latest: import('./temporal').Run | null
+  series: Record<string, Counts>
+  today: string
+  total: number
+  pending: number
+  documents: Doc[]
+  conflicts: Citation[][]
+  latency: number | null
+  flagged: number
+  corrected: number
+}
+export type Panel =
+  | { kind: 'verify' | 'demo' | 'help' | 'search' | 'profile' | 'notifications' }
+  | { kind: 'check'; id: number }
+  | { kind: 'document'; id: number }
+  | { kind: 'upload'; doc?: Doc }
+  | { kind: 'batch'; rows: Check[] }
+  | { kind: 'snapshot'; result: Result }
+export const pages = {
+  home: 'TruthSync',
+  overview: 'Overview',
+  lab: 'AI playground',
+  verifications: 'Verifications',
+  knowledge: 'Knowledge base',
+  time: 'Time machine',
+  impact: 'Update impact',
+  review: 'Review queue',
+  audit: 'Audit log',
+  benchmarks: 'Benchmarks',
+  api: 'API access',
+}
+export type Page = keyof typeof pages
+export type Space = 'demo' | 'workspace'
+export const spaces = { demo: 'Demo workspace', workspace: 'My workspace' }
+
+export const Workspace = createContext<{
+  base: string
+  summary: Summary
+  days: number
+  setDays: (n: number) => void
+  version: number
+  open: (p: Panel | null) => void
+  refresh: (notice?: string) => void
+  go: (dest: Page, query?: string) => void
+  query: string
+  space: Space
+}>(null!)
+export const useApp = () => useContext(Workspace)
+
+let token = ''
+export function unlock(value: string) {
+  token = value
+}
+export async function request<T>(
+  url: string,
+  body?: unknown,
+  signal?: AbortSignal,
+  csv = false,
+): Promise<T> {
+  const headers: Record<string, string> = {}
+  if (token) headers.Authorization = 'Bearer ' + token
+  const pdf = body instanceof File
+  if (body) headers['Content-Type'] = pdf ? 'application/pdf' : 'application/json'
+  const res = await fetch(url, {
+    method: body ? 'POST' : 'GET',
+    signal,
+    headers,
+    body: pdf ? body : JSON.stringify(body),
+  })
+  if (!res.ok) {
+    if (res.status === 401) window.dispatchEvent(new Event('locked'))
+    const { detail } = await res.json().catch(() => ({}))
+    throw new Error(Array.isArray(detail) ? detail[0].msg : detail || 'Request failed. Please retry.')
+  }
+  return csv ? (res.blob() as Promise<T>) : res.json()
+}
+export function useData<T>(url: string, version = 0) {
+  const [state, set] = useState<{ url: string; data?: T; error?: string }>({ url: '' })
+  useEffect(() => {
+    if (!url) return
+    const ctrl = new AbortController()
+    request<T>(url, undefined, ctrl.signal)
+      .then((data) => set({ url, data }))
+      .catch((e) => {
+        if (!ctrl.signal.aborted) set({ url, error: e.message })
+      })
+    return () => ctrl.abort()
+  }, [url, version])
+  return state.url === url ? state : { url }
+}
+export function useAction() {
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  async function run(task: () => Promise<void>) {
+    if (busy) return
+    setError('')
+    setBusy(true)
+    try {
+      await task()
+    } catch (e) {
+      setError((e as Error).message)
+    } finally {
+      setBusy(false)
+    }
+  }
+  return { error, busy, run }
+}
+export const dateLabel = (d: string, year = true) =>
+  new Date(d.slice(0, 10) + 'T00:00:00Z').toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: year ? 'numeric' : undefined,
+    timeZone: 'UTC',
+  })
+export function ago(d: string) {
+  const m = Math.floor((Date.now() - Date.parse(d)) / 60000)
+  if (m < 1) return 'Just now'
+  if (m < 60) return m + ' min ago'
+  if (m < 1440) return Math.floor(m / 60) + ' hr ago'
+  return dateLabel(d, false)
+}
+export function stateOf(doc: Doc, day: string) {
+  if (doc.effective > day) return 'Scheduled'
+  if (!doc.until || doc.until > day) return 'Active'
+  return doc.expires === doc.until ? 'Expired' : 'Superseded'
+}
+export function download(file: Blob, name: string) {
+  const link = document.createElement('a')
+  link.href = URL.createObjectURL(file)
+  link.download = name
+  link.click()
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000)
+}

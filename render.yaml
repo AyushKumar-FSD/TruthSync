@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: truthsync-demo
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: TRUTHSYNC_PUBLIC_DEMO
+        value: "1"
+      - key: MALLOC_ARENA_MAX
+        value: "2"

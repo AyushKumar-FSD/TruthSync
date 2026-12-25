@@ -1,0 +1,49 @@
+date,label,text
+2026-01-11,verified,You can request a refund within 30 days.
+2026-11-30,verified,The refund period is 30 days.
+2026-12-01,verified,You can request a refund within 15 days.
+2026-12-24,verified,"In January 2026, you can request a refund within 30 days."
+2026-09-10,verified,Standard shipping takes 5 business days.
+2026-12-24,verified,Administrators must use two-factor authentication.
+2026-12-24,verified,A free trial lasts two weeks.
+2026-12-24,verified,Employees get 24 days of annual leave.
+2026-12-24,verified,Employees can work remotely 3 days per week.
+2026-12-24,verified,International shipping is available.
+2026-12-24,verified,The product warranty lasts 24 months.
+2026-12-24,verified,Customers can cancel their subscription at any time.
+2026-12-01,outdated,You can request a refund within 30 days.
+2026-12-24,outdated,You have 30 days to request a refund.
+2026-12-24,outdated,Refunds are available for 30 days.
+2026-12-24,outdated,The window for reimbursement is 30 days.
+2026-12-24,outdated,The warranty period is 12 months.
+2026-12-24,outdated,Employees receive 18 days of annual leave.
+2026-08-01,outdated,Employees can work remotely 2 days per week.
+2026-12-24,outdated,Staff receive 18 days of annual leave.
+2026-12-24,outdated,Standard shipping takes 7 business days.
+2026-09-10,outdated,Standard delivery takes seven working days.
+2026-12-24,outdated,The product warranty lasts one year.
+2026-12-24,outdated,"As of 2026-12-01, the refund period is 30 days."
+2026-01-01,contradiction,You can request a refund within 15 days.
+2026-12-24,contradiction,You can request a refund within 60 days.
+2026-12-24,contradiction,International shipping is not available.
+2026-12-24,contradiction,The trial period lasts 45 days.
+2026-12-24,contradiction,Standard shipping takes 9 business days.
+2026-12-24,contradiction,The product warranty lasts 36 months.
+2026-12-24,contradiction,Priority support responds within 72 hours.
+2026-12-24,contradiction,Deleted files are retained for 20 days.
+2026-12-24,contradiction,Employees receive 45 days of annual leave.
+2026-12-24,contradiction,The warranty covers accidental damage.
+2026-12-24,contradiction,Customers cannot cancel their subscription.
+2026-12-24,contradiction,Two-factor authentication is optional for administrators.
+2026-12-24,unsupported,Gift cards can be transferred.
+2025-12-30,unsupported,You can request a refund within 30 days.
+2026-12-24,unsupported,Employees receive free lunches.
+2026-12-24,unsupported,Refunds take 15 days to process.
+2026-12-24,unsupported,The CEO is Alex Jones.
+2026-12-24,unsupported,Free shipping is available on orders above $50.
+2026-12-24,unsupported,Priority support is based in Toronto.
+2026-12-24,unsupported,Employees have 10 days of sick leave.
+2026-12-24,unsupported,The trial includes 10 GB of storage.
+2026-12-24,unsupported,Students receive a 10% discount.
+2026-12-24,unsupported,The product comes in blue.
+2026-12-24,unsupported,Subscriptions cost $19 per month.

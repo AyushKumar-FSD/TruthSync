@@ -1,0 +1,25 @@
+date,label,text
+2026-02-11,verified,Members can borrow books for four weeks.
+2026-08-01,verified,Books can be borrowed for 21 days.
+2026-08-20,verified,A reader can reserve a study room for 2 hours.
+2026-12-12,verified,Library cards expire after 24 months.
+2026-01-02,verified,The fee for a replacement card is $5.
+2026-12-24,verified,Students may use the research database from home.
+2026-07-01,outdated,Members can borrow books for 28 days.
+2026-12-24,outdated,Library books are loaned for four weeks.
+2026-10-01,outdated,Study rooms can be reserved for 3 hours.
+2026-12-24,outdated,Library cards expire after one year.
+2026-12-24,outdated,A replacement library card costs $5.
+2026-07-02,outdated,Students may not use the research database from home.
+2026-12-24,contradiction,Books can be checked out for 60 days.
+2026-03-05,contradiction,The book loan period is 21 days.
+2026-12-24,contradiction,Study rooms can be reserved for 8 hours.
+2026-12-24,contradiction,Library cards are valid for three years.
+2026-12-24,contradiction,A replacement library card costs $20.
+2026-12-24,contradiction,Visitors may eat meals in the reading room.
+2026-12-24,unsupported,The library has free parking.
+2026-12-24,unsupported,Each member may borrow 21 books at once.
+2026-12-24,unsupported,Study rooms must be booked 2 days in advance.
+2026-12-24,unsupported,Library cards can be renewed online.
+2026-12-24,unsupported,Students can use the database on public holidays.
+2026-12-24,unsupported,The reading room has 100 chairs.

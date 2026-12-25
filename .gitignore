@@ -1,0 +1,16 @@
+.venv/
+__pycache__/
+.ruff_cache/
+*.pyc
+*.log
+.env
+data/
+models/
+node_modules/
+dist/
+test-results/
+*.zip
+*.db*
+.env.*
+!.env.example
+playwright-report/
