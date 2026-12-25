@@ -4,7 +4,9 @@
 
 TruthSync verifies responses against versioned documents, finds previously approved answers affected by a new policy and gives reviewers a correction with the relevant source passages. A refund claim can be correct for January and outdated for December.
 
-[Watch the two-minute walkthrough](https://github.com/AyushKumar-FSD/TruthSync/raw/refs/heads/main/docs/walkthrough.mp4) · [Evaluation report](docs/benchmark.md) · [Architecture and API](docs/engineering.md) · [Run locally](#run-locally)
+**[Try the live demo](https://truthsync-g1ya.onrender.com/)** · [Watch the two-minute walkthrough](https://github.com/AyushKumar-FSD/TruthSync/raw/refs/heads/main/docs/walkthrough.mp4) · [Evaluation report](docs/benchmark.md) · [Architecture and API](docs/engineering.md) · [Run locally](#run-locally)
+
+No sign-in required. Select **January 2026**, then **December 2026** to see the same refund answer change from verified to outdated. The demo uses sample documents and local AI models. The first visit after [Render's free instance goes idle](https://render.com/docs/free#spinning-down-on-idle) can take about a minute.
 
 ![TruthSync showing how the refund policy changes](docs/overview.png)
 
@@ -46,7 +48,7 @@ npm run build
 npm start
 ```
 
-On Linux or macOS replace `.\.venv\Scripts\python` with `.venv/bin/python`. The script verifies SHA-256 digests for about 212 MB of pinned tokenizers and ONNX models. Browse to [localhost](http://127.0.0.1:8000). Verification and the built-in chatbot work offline after setup. For hot reload, stop the production server and use `npm run dev`.
+On Linux or macOS replace `.\.venv\Scripts\python` with `.venv/bin/python`. The script verifies SHA-256 digests for about 217 MB of pinned tokenizers and ONNX models. Browse to [localhost](http://127.0.0.1:8000). Verification and the built-in chatbot work offline after setup. For hot reload, stop the production server and use `npm run dev`.
 
 ### Docker and hosting
 
