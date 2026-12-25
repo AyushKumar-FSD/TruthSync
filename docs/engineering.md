@@ -118,6 +118,15 @@ The following routes use the `/api/workspace` prefix. The full machine-readable 
 
 A stale revision returns 409. Invalid input or an unverified correction returns 422. Responses allow 8,000 characters and up to 40 statements of 1,000 characters. Documents allow 100,000 characters. POST requests require Content-Length. Raw PDF extraction uses `POST /api/extract` with application/pdf. The 5 MB upload limit, 100-page PDF limit and ten scanned pages per upload apply. Verify OCR results before publishing.
 
+## Static demo
+
+The [recruiter demo](https://truthsync-demo.onrender.com/) serves the dashboard and tours from a [Render static site](https://render.com/docs/static-sites). It replays the verifier’s saved results for the sample questions and policy dates. Opening the page makes one background health request. Custom text requires the live verifier and never falls back to a sample verdict.
+
+1. To refresh the sample results after changing policies or verification logic, run `python -m evaluation.export_demo` in the project environment. It creates a temporary demo database with a fixed clock and writes `showcase/samples.json`. Review and commit the generated file.
+2. On the static site, set `SKIP_INSTALL_DEPS=true` to skip Python dependencies. Build with `npm ci && npm run build:showcase` and publish `dist-showcase`. For a separate deployment, change the public server URL in `src/api.ts` before building.
+3. On the Docker web service, set `TRUTHSYNC_PUBLIC_DEMO=1` and `TRUTHSYNC_DEMO_ORIGIN=https://truthsync-demo.onrender.com`. Use your own static site's exact HTTPS origin with no trailing slash. Leave this setting unset for a private installation.
+4. Redeploy both services from the same revision after changes. For repositories connected by public URL, use **Manual Deploy → Deploy latest commit** in each service. To test without the server, build the static demo, set `SHOWCASE=1` and run `npm run test:ui`.
+
 ## Access and operations
 
 | Environment variable | Purpose |

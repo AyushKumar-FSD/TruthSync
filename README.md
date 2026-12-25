@@ -4,19 +4,19 @@
 
 TruthSync verifies responses against versioned documents, finds previously approved answers affected by a new policy and gives reviewers a correction with the relevant source passages. A refund claim can be correct for January and outdated for December.
 
-**[Try the live demo](https://truthsync-g1ya.onrender.com/)** · [Watch the two-minute walkthrough](https://github.com/AyushKumar-FSD/TruthSync/raw/refs/heads/main/docs/walkthrough.mp4) · [Evaluation report](docs/benchmark.md) · [Architecture and API](docs/engineering.md) · [Run locally](#run-locally)
+**[Try the live demo](https://truthsync-demo.onrender.com/)** · [Watch the two-minute walkthrough](https://github.com/AyushKumar-FSD/TruthSync/raw/refs/heads/main/docs/walkthrough.mp4) · [Evaluation report](docs/benchmark.md) · [Architecture and API](docs/engineering.md) · [Run locally](#run-locally)
 
-No sign-in required. Select **January 2026**, then **December 2026** to see the same refund answer change from verified to outdated. The demo uses sample documents and local AI models. The first visit after [Render's free instance goes idle](https://render.com/docs/free#spinning-down-on-idle) can take about a minute.
+No sign-in required. Select **January 2026**, then **December 2026** to see the same refund answer change from verified to outdated. The tour and sample results open without waiting for the AI server. Custom text goes to the live verifier, which can take about a minute to [wake after 15 minutes of inactivity](https://render.com/docs/free#spinning-down-on-idle).
 
 ![TruthSync showing how the refund policy changes](docs/overview.png)
 
 ## Try the demo
 
-1. Open the **60-second tour**. Switch between retail, shipping, HR and the experimental Spanish example. Each replay uses a fresh in-memory database.
+1. Open the **60-second tour**. Switch between retail, shipping, HR and the experimental Spanish example. The public tour replays results generated with an isolated sample database.
 2. Select **Publish v2 & recheck**. The live answer moves from verified to outdated. A second answer pinned to January stays verified. Inspect both versions and apply the proposed correction.
 3. In **Time machine**, drag the date across December 1, 2026. In **Update impact**, compare the old and new text. A historical replay is labelled separately from an actual publication.
 4. Ask the **AI playground** about refunds or gift cards. Compare monitoring with suggested corrections. Open **Why this verdict?** for decision details. Switch to **Knowledge base → Conflicts** to inspect the handbook and FAQ.
-5. Use **My workspace** to add a policy, verify a batch and publish a later version under the same title. Inspect the review queue and the original answer in the audit log.
+5. [Run locally](#run-locally) to use **My workspace** to add a policy, verify a batch and publish a later version under the same title. Inspect the review queue and the original answer in the audit log.
 
 The demo contains 13 fictional source versions and 1,428 sample submissions with simulated timestamps. The verifier computes the results. Saved demo records are separate from your own workspace.
 
@@ -53,6 +53,7 @@ On Linux or macOS replace `.\.venv\Scripts\python` with `.venv/bin/python`. The 
 ### Docker and hosting
 
 - **Private workspace** — Copy `.env.example` to `.env`. Set two independently generated, long alphanumeric values for `POSTGRES_PASSWORD` and `TRUTHSYNC_KEY`. Run `docker compose up --build`. The app binds to loopback on port 8000 and uses PostgreSQL for My workspace.
+- **[Static demo](docs/engineering.md#static-demo)** — The tour, dashboard and sample checks work while the free web service sleeps. The site sends new claims to the public verifier.
 - **Read-only public demo** — The [Render blueprint](render.yaml) serves only a separate sample database. External models, saved submissions, document uploads, reviewer actions and private workspace endpoints are disabled. [Create a deployment from this repository](https://render.com/deploy?repo=https://github.com/AyushKumar-FSD/TruthSync). Check available RAM, account limits and ingress controls before sharing a public URL.
 - **CI** — The [workflow](.github/workflows/ci.yml) builds the frontend, tests PostgreSQL and SQLite, runs browser tests and smoke-tests the Docker image. The deployment blueprint waits for successful checks once connected.
 
