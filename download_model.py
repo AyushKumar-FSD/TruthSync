@@ -8,6 +8,10 @@ ROOT = Path(__file__).resolve().parent / "models"
 REPO = "https://huggingface.co/cross-encoder/nli-MiniLM2-L6-H768/resolve/b95119ce93d3e065de6214e38cd4a97b0f2f2c6d/"
 EMBED = "https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/"
 FILES = {
+    "sentencepiece.bpe.model": (
+        EMBED + "sentencepiece.bpe.model",
+        "cfc8146abe2a0488e9e2a0c56de7952f7c11ab059eca145a0a727afce0db2865",
+    ),
     "embed.json": (
         EMBED + "tokenizer.json",
         "2c3387be76557bd40970cec13153b3bbf80407865484b209e655e5e4729076b8",

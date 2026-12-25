@@ -39,7 +39,9 @@ jobs:
       - run: docker build -t truthsync:test .
       - name: Check the isolated demo
         run: |
-          docker run --rm -d --name demo -p 127.0.0.1:8181:8000 -e TRUTHSYNC_PUBLIC_DEMO=1 truthsync:test
+          docker run --rm -d --name demo --memory 512m --memory-swap 512m -p 127.0.0.1:8181:8000 -e TRUTHSYNC_PUBLIC_DEMO=1 -e MALLOC_ARENA_MAX=2 truthsync:test
           curl --retry 25 --retry-delay 3 --retry-all-errors -fsS http://127.0.0.1:8181/api/health
+          curl -fsS http://127.0.0.1:8181/api/scenario | python -c 'import json,sys; s=json.load(sys.stdin); assert s["before"]["status"]=="verified" and s["after"]["status"]=="outdated"'
+          curl -fsS http://127.0.0.1:8181/api/demo/impact/2 > /dev/null
           test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8181/api/workspace/summary)" = 403
           docker stop demo

@@ -1,4 +1,5 @@
 import math
+import os
 import re
 from collections import defaultdict
 from datetime import date, datetime
@@ -14,22 +15,40 @@ LABELS = ("contradiction", "verified", "unsupported")
 PRIORITY = ("verified", "unsupported", "outdated", "contradiction")
 AUTHORITY = {"Reference": 1, "Standard": 2, "Official": 3}
 
+compact = os.getenv("TRUTHSYNC_PUBLIC_DEMO") == "1"
 options = ort.SessionOptions()
-options.intra_op_num_threads = 2
+options.intra_op_num_threads = 1 if compact else 2
+if compact:
+    options.enable_cpu_mem_arena = False
+    options.enable_mem_pattern = False
+
+# Load the larger graph before allocating tokenizers to reduce peak memory.
+encoder = ort.InferenceSession(str(ROOT / "embed.onnx"), options, providers=["CPUExecutionProvider"])
 model = ort.InferenceSession(str(ROOT / "model.onnx"), options, providers=["CPUExecutionProvider"])
 tokenizer = Tokenizer.from_file(str(ROOT / "tokenizer.json"))
-encoder = ort.InferenceSession(str(ROOT / "embed.onnx"), options, providers=["CPUExecutionProvider"])
-vectorizer = Tokenizer.from_file(str(ROOT / "embed.json"))
-vectorizer.enable_truncation(max_length=128)
+if compact:
+    from sentencepiece import SentencePieceProcessor
+
+    pieces = SentencePieceProcessor(model_file=str(ROOT / "sentencepiece.bpe.model"))
+else:
+    vectorizer = Tokenizer.from_file(str(ROOT / "embed.json"))
+    vectorizer.enable_truncation(max_length=128)
 
 
-@lru_cache(maxsize=8192)
+def embedding_ids(text):
+    if not compact:
+        return vectorizer.encode(text).ids
+    # XLM-R reserves 0/1/2/3 for start, padding, end and unknown.
+    return [0, *(i + 1 if i else 3 for i in pieces.encode(text)[:126]), 2]
+
+
+@lru_cache(maxsize=512 if compact else 8192)
 def embed(text):
-    tokens = vectorizer.encode(text)
+    ids = embedding_ids(text)
     features = {
-        "input_ids": tokens.ids,
-        "attention_mask": tokens.attention_mask,
-        "token_type_ids": tokens.type_ids,
+        "input_ids": ids,
+        "attention_mask": [1] * len(ids),
+        "token_type_ids": [0] * len(ids),
     }
     vector = encoder.run(
         None, {key: np.array([value], dtype=np.int64) for key, value in features.items()}
@@ -37,7 +56,7 @@ def embed(text):
     return vector / max(np.linalg.norm(vector), 1e-9)
 
 
-@lru_cache(maxsize=8192)
+@lru_cache(maxsize=1024 if compact else 8192)
 def infer(premise, hypothesis):
     pair = tokenizer.encode(premise, hypothesis)
     if len(pair.ids) > 512:

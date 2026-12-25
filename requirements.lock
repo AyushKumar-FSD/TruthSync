@@ -32,6 +32,7 @@ pypdf==7.4.2
 pypdfium2==5.16.0
 PyYAML==6.0.5
 rapidocr-onnxruntime==1.4.4
+sentencepiece==0.2.1
 shapely==2.2.0
 six==1.17.0
 starlette==1.11.2

@@ -101,6 +101,11 @@ async def schedule():
 
 @asynccontextmanager
 async def lifespan(_):
+    if PUBLIC:
+        from anyio.to_thread import current_default_thread_limiter
+
+        # Bound concurrent model allocations on the 512 MiB demo instance.
+        current_default_thread_limiter().total_tokens = 1
     DATA.mkdir(parents=True, exist_ok=True)
     for space in SPACES:
         store.initialize(file_for(space), space == "demo")
