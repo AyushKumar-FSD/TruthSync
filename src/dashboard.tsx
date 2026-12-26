@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { OwnDocuments } from './own-documents'
 import { UpdateBanner } from './temporal'
 import {
   ArrowDownRight,
@@ -279,7 +280,7 @@ function Breakdown({ rows }: { rows: Counts[] }) {
       <div className="distribution">
         <div className="ring" onMouseLeave={() => set(null)}>
           <svg viewBox="0 0 120 120" aria-hidden="true">
-            {!all && <circle cx="60" cy="60" r="51" stroke="#eeeef5" fill="none" strokeWidth="13" />}
+            {!all && <circle cx="60" cy="60" r="51" stroke="var(--line)" fill="none" strokeWidth="13" />}
             {stats
               .filter((s) => s.length > 0)
               .map(({ status, length, start }) => {
@@ -329,8 +330,27 @@ function Breakdown({ rows }: { rows: Counts[] }) {
 }
 
 export function Dashboard() {
-  const { base, summary, days, setDays, go, version } = useApp()
+  const { base, summary, days, setDays, go, version, space, open } = useApp()
   const checks = useData<History>(base + '/checks?limit=6&days=' + days, version)
+  if (space === 'workspace' && !summary.documents.length)
+    return (
+      <>
+        <Heading title="Overview" />
+        <section className="card padded stack">
+          <h2>Start with a document</h2>
+          <p>TruthSync needs a policy or reference document before it can verify an answer.</p>
+          {summary.role === 'admin' ? (
+            <div>
+              <button className="btn primary" onClick={() => open({ kind: 'upload' })}>
+                Add document <ArrowRight />
+              </button>
+            </div>
+          ) : (
+            <p>Ask an administrator to publish a document.</p>
+          )}
+        </section>
+      </>
+    )
   const entries = Object.entries(summary.series)
   const half = entries.length / 2
   const current = entries.slice(half).map(([, r]) => r)
@@ -351,7 +371,7 @@ export function Dashboard() {
         </label>
         <VerifyButton />
       </Heading>
-      <UpdateBanner />
+      {space === 'demo' ? <OwnDocuments /> : <UpdateBanner />}
       <Metrics current={current} previous={entries.slice(0, half).map(([, r]) => r)} />
       <div className="charts">
         <Activity entries={entries.slice(half)} />

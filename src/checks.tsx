@@ -65,9 +65,10 @@ export function CheckTable({ rows }: { rows: Check[] }) {
             return (
               <tr key={r.id} onClick={() => open({ kind: 'check', id: r.id })}>
                 <td>
-                  <button className="line" title={r.text}>
+                  <button className="line response-text" title={r.text}>
                     {r.text}
                   </button>
+                  {r.as_of && <small>Pinned to {dateLabel(r.as_of)}</small>}
                 </td>
                 <td>
                   <Badge status={r.status} />
@@ -86,9 +87,10 @@ export function CheckTable({ rows }: { rows: Check[] }) {
                     {src ? (
                       <>
                         <FileText />
-                        <span className="line">
-                          {src.title} v{src.version}
+                        <span className="line" title={src.title}>
+                          {src.title}
                         </span>
+                        <b>v{src.version}</b>
                       </>
                     ) : (
                       'No source'

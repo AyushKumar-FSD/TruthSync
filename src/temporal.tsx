@@ -338,7 +338,8 @@ export function Impact() {
                   disabled={!r.changed}
                   onClick={() => (r.rows ? expand(!expanded) : go('verifications', 'run=' + r.id))}
                 >
-                  {expanded ? 'Hide' : 'View'} {r.changed} affected responses <ArrowRight />
+                  {expanded ? 'Hide' : 'View'} {r.changed} affected{' '}
+                  {r.changed === 1 ? 'response' : 'responses'} <ArrowRight />
                 </button>
                 {!!r.pending && (
                   <button className="btn" onClick={() => go('review', 'run=' + r.id)}>

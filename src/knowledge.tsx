@@ -1,3 +1,4 @@
+import { OwnDocuments } from './own-documents'
 import { useState, type FormEvent } from 'react'
 import {
   ChevronRight,
@@ -35,14 +36,18 @@ export function Knowledge() {
           </button>
         )}
       </Heading>
-      <div className="notice row">
-        <span className="inline">
-          <RefreshCw /> Changes automatically recheck saved responses.
-        </span>
-        <button className="link" onClick={() => go('verifications', 'changed=true')}>
-          Changed results <ChevronRight />
-        </button>
-      </div>
+      {role === 'visitor' ? (
+        <OwnDocuments />
+      ) : (
+        <div className="notice row">
+          <span className="inline">
+            <RefreshCw /> Changes automatically recheck saved responses.
+          </span>
+          <button className="link" onClick={() => go('verifications', 'changed=true')}>
+            Changed results <ChevronRight />
+          </button>
+        </div>
+      )}
       <div className="tabs">
         <button className={query !== 'conflicts' ? 'active' : ''} onClick={() => go('knowledge')}>
           Documents
@@ -249,7 +254,6 @@ export function UploadDoc({ doc }: { doc?: Doc }) {
           <Upload /> PDF, TXT or Markdown · 5 MB · OCR for up to 10 scanned pages
           <input type="file" accept=".pdf,.txt,.md" onChange={(e) => read(e.target.files?.[0])} />
         </label>
-        <small>Check extracted text and numbers before publishing, especially on scans.</small>
         <label>
           Document title
           <input
@@ -296,10 +300,7 @@ export function UploadDoc({ doc }: { doc?: Doc }) {
             onChange={(e) => set(e.target.value)}
           />
         </label>
-        <small>
-          Check the content before publishing. Versions are permanent and trigger automatic
-          re-verification.
-        </small>
+        <small>Check the text and numbers before publishing. Saved versions are permanent.</small>
         <ErrorText error={error} />
         <button disabled={busy} className="btn primary">
           {busy ? 'Processing…' : previous ? 'Publish version' : 'Publish document'}

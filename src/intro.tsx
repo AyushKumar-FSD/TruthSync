@@ -5,11 +5,12 @@ import {
   CirclePlay,
   FileClock,
   MessageSquareText,
-  ScanLine,
   ShieldCheck,
 } from 'lucide-react'
 import { dateLabel, useApp, useData, type Result } from './api'
 import { Badge, Loading } from './shared'
+import { ThemePicker } from './theme'
+import { OwnDocuments } from './own-documents'
 
 export function Intro() {
   const { go, open } = useApp()
@@ -25,8 +26,7 @@ export function Intro() {
           TruthSync
         </div>
         <div className="actions">
-          <button onClick={() => go('benchmarks')}>Benchmarks</button>
-          <button onClick={() => go('api')}>API</button>
+          <ThemePicker />
           <button className="btn" onClick={() => go('overview')}>
             Open dashboard <ArrowRight />
           </button>
@@ -52,8 +52,8 @@ export function Intro() {
               TruthSync finds stale answers and shows the evidence to correct them.
             </p>
             <div className="actions">
-              <button className="btn primary" onClick={() => go('time')}>
-                Try the time machine <ArrowRight />
+              <button className="btn primary" onClick={() => open({ kind: 'verify' })}>
+                Check an answer <ArrowRight />
               </button>
               <button className="btn" onClick={() => open({ kind: 'demo' })}>
                 <CirclePlay />
@@ -111,23 +111,7 @@ export function Intro() {
             </section>
           </div>
         </section>
-        <section className="steps-row">
-          <button onClick={() => go('knowledge')}>
-            <BookOpenCheck />
-            <strong>Version your sources</strong>
-            <span>Set effective dates and resolve conflicts across documents.</span>
-          </button>
-          <button onClick={() => go('lab')}>
-            <ScanLine />
-            <strong>Check each claim</strong>
-            <span>Try a sample chatbot and see which statements need evidence.</span>
-          </button>
-          <button onClick={() => go('impact')}>
-            <FileClock />
-            <strong>Track policy changes</strong>
-            <span>Find affected answers and review corrections with citations.</span>
-          </button>
-        </section>
+        <OwnDocuments />
       </main>
     </div>
   )

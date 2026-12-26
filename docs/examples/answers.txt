@@ -1,0 +1,4 @@
+Customers must cancel at least 24 hours before their appointment.
+Customers must cancel at least 48 hours before their appointment.
+Customers must cancel at least 12 hours before their appointment.
+The clinic offers free parking.

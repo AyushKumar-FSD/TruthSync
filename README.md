@@ -10,7 +10,8 @@
 
 <p align="center">
   <strong><a href="https://truthsync-demo.onrender.com/">Try the live demo</a></strong> ·
-  <a href="https://github.com/AyushKumar-FSD/TruthSync/raw/refs/heads/main/docs/walkthrough.mp4">Watch the walkthrough</a> ·
+  <strong><a href="docs/TruthSync-Guide.pdf">Own-document guide (PDF)</a></strong> ·
+  <a href="https://github.com/AyushKumar-FSD/TruthSync/raw/refs/heads/main/docs/walkthrough.mp4">Video</a> ·
   <a href="docs/benchmark.md">Benchmarks</a> ·
   <a href="docs/engineering.md">Architecture &amp; API</a> ·
   <a href="#run-locally">Run locally</a>
@@ -23,7 +24,24 @@
 
 TruthSync checks AI-generated answers against the documents in force on a given date. When a policy changes, it rechecks saved answers, flags claims that need attention and shows reviewers the source passages behind each suggested correction.
 
+| What you want to try | Where to start |
+| --- | --- |
+| Check a new answer against built-in policies | Open the [public demo](https://truthsync-demo.onrender.com/) and choose **Check an answer**. |
+| Upload your files, publish revisions and approve corrections | [Run locally](#run-locally) and switch to **My workspace**. Follow the [illustrated guide](docs/TruthSync-Guide.pdf) or [download the PDF](https://github.com/AyushKumar-FSD/TruthSync/raw/refs/heads/main/docs/TruthSync-Guide.pdf). |
+
 [![TruthSync comparing a chatbot's refund answer with the active policy](docs/overview.png)](https://truthsync-demo.onrender.com/)
+
+## Verify your own documents
+
+A clinic shortens its cancellation deadline from 48 hours to 24 hours. This walkthrough uses a fresh local workspace. The documents come from files you select. You can substitute your own title, rules and dates.
+
+1. In **My workspace → Knowledge base**, choose **Add document**. Upload [cancellation-v1.txt](docs/examples/cancellation-v1.txt), enter `Appointment Cancellation Policy` as the title, set the effective date to January 1, 2025 and publish it.
+2. In **Verifications → Verify response**, enter `Customers must cancel at least 48 hours before their appointment.` Save it once with the date blank and once with June 15, 2025 selected. Both checks should show **Verified**.
+3. Open the policy in **Knowledge base** and select **Add new version**. Upload [cancellation-v2.txt](docs/examples/cancellation-v2.txt), effective December 1, 2025. After publication, the live check becomes **Outdated**. The June check stays **Verified**.
+4. Open the outdated result, compare the two citations and select **Review correction → Approve & recheck**. Open **History** to see the original answer, the automatic recheck and the approved correction.
+5. In **Bulk verification**, import [answers.txt](docs/examples/answers.txt). The four answers test all four verdicts. Open individual rows for their evidence or export a CSV from **Verifications**.
+
+[See the screenshots and expected results in the PDF](docs/TruthSync-Guide.pdf) · [See the automated browser test](tests/workspace.spec.js)
 
 ## Try a policy change in 60 seconds
 
@@ -50,11 +68,11 @@ The verifier combines keyword search with multilingual embeddings to find releva
 
 An evidence score reflects the model output, retrieval match and source authority. It is not a calibrated probability that the claim is true.
 
-## Work with your own policies
+## Workspace features
 
-- **Publish a source.** Import PDF, Markdown or plain text. Check extracted text, including OCR results for scanned pages, then set its authority and effective date. Use the same title for later versions.
-- **Verify answers.** Paste one response, check up to 100 at once or [connect a chatbot](docs/engineering.md#integrate-a-chatbot). Inspect the citation for each claim and export results as CSV.
-- **Review changes.** Compare source versions in **Update impact**. Edit a suggested correction and verify it before approval. The audit log retains earlier verdicts and reviewer actions.
+Upload PDF, Markdown or plain text and review the extracted text before publishing. Scanned PDFs support OCR. Verify up to 100 responses per batch or [connect your own chatbot](docs/engineering.md#integrate-a-chatbot). Compare rules across dates in **Time machine**, inspect conflicts in **Knowledge base** and track corrections in **Audit log**.
+
+Use the hamburger menu to show or hide navigation. The theme selector offers **Light**, **Dark** and **System default**. The browser remembers your choice.
 
 ![Policy version comparison and affected answers in Update impact](docs/impact.png)
 
@@ -86,7 +104,7 @@ The policy cases were written for this project. On 500 independently labelled Mu
 
 ## Run locally
 
-Use Python 3.12, Node.js 22.20+ and npm. From the repository root, run these commands in PowerShell.
+Use Python 3.12, Node.js 22.20+ and npm. First [download and extract the project](https://github.com/AyushKumar-FSD/TruthSync/archive/refs/heads/main.zip) or clone it with Git. Open a terminal in the folder containing `package.json`. In PowerShell, run the following commands.
 
 ```powershell
 python -m venv .venv
@@ -113,6 +131,17 @@ npm start
 
 Open [TruthSync on localhost](http://127.0.0.1:8000) and select **My workspace**. The setup script downloads about 217 MB of models and tokenizers and checks their SHA-256 digests. Verification and the sample chatbot then run offline. For hot reload, stop the server and run `npm run dev`.
 
+### Where to read the code
+
+| Start here | Responsibility |
+| --- | --- |
+| [App](src/app.tsx) and [workspace data](src/api.ts) | Navigation, workspace selection and requests |
+| [Knowledge base](src/knowledge.tsx) and [checks](src/checks.tsx) | Document uploads, verification and human review |
+| [API routes](server/app.py) | Validate requests and enforce role and workspace permissions |
+| [Verifier](server/engine.py) | Resolve dates, retrieve passages, compare claims and cite evidence |
+| [Storage and jobs](server/store.py) | Keep document versions, recheck saved answers and record events |
+| [Public demo](src/showcase.ts) | Replay the sample data exported from an isolated database |
+
 ### Architecture and deployment
 
 | Layer | Technology |
@@ -130,7 +159,7 @@ Open [TruthSync on localhost](http://127.0.0.1:8000) and select **My workspace**
 | Command | Coverage |
 | --- | --- |
 | `npm test` | Verification, API, PDF and OCR, reviews, access control and background jobs |
-| `npm run test:ui` | Playwright desktop and mobile flows against a temporary workspace |
+| `npm run test:ui` | Playwright desktop and mobile flows, theme, menu, uploads and re-verification against a temporary workspace |
 | `npm run benchmark` | Four evaluation suites, update replay, history scaling and HTTP load |
 
 Build before running browser tests. Use installed Edge on Windows or run `npx playwright install chromium` on Linux. Point `TRUTHSYNC_TEST_DATABASE` at a dedicated empty PostgreSQL database for the integration test. It writes sample data. Install [benchmark dependencies](requirements-benchmark.txt) before running the evaluation.

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { guideUrl } from './own-documents'
 import { ArrowRight, Check, Copy, Download, History, RefreshCw, ShieldCheck } from 'lucide-react'
 import {
   dateLabel,
@@ -427,14 +428,20 @@ export function Demo() {
 }
 
 export function Help() {
-  const { open } = useApp()
+  const { open, summary } = useApp()
   return (
     <Modal title="Help & methodology">
       <div className="stack prose">
         <h3>Getting started</h3>
         <p>
-          Use the workspace menu to switch between fictional examples and your own documents. Demo
-          timestamps simulate activity. Every verdict is computed by the verifier.
+          {summary.role === 'visitor' ? 'Run the app locally and switch to ' : 'Switch to '}
+          <strong>My workspace</strong>. In Knowledge base, add your own document and publish it. Then
+          choose Verify response to check an answer against your sources.
+        </p>
+        <p>
+          <a className="link" href={guideUrl} target="_blank" rel="noreferrer">
+            Open the illustrated guide (PDF)
+          </a>
         </p>
         <h3>What counts as evidence?</h3>
         <p>

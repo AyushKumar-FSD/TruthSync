@@ -88,7 +88,7 @@ export type Summary = {
   corrected: number
 }
 export type Panel =
-  | { kind: 'verify' | 'demo' | 'help' | 'search' | 'profile' | 'notifications' }
+  | { kind: 'verify' | 'demo' | 'help' | 'search' | 'profile' }
   | { kind: 'check'; id: number }
   | { kind: 'document'; id: number }
   | { kind: 'upload'; doc?: Doc }
@@ -122,6 +122,7 @@ export const Workspace = createContext<{
   go: (dest: Page, query?: string) => void
   query: string
   space: Space
+  selectSpace: (space: Space, destination?: Page) => void
 }>(null!)
 export const useApp = () => useContext(Workspace)
 

@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
   ArrowRight,
@@ -6,7 +6,6 @@ import {
   GitCompare,
   Bot,
   Home,
-  Bell,
   BookOpen,
   Boxes,
   Building2,
@@ -22,7 +21,6 @@ import {
   LayoutDashboard,
   ListChecks,
   Menu,
-  PanelLeft,
   Search,
   ShieldCheck,
   Sparkles,
@@ -31,11 +29,11 @@ import {
 import '@fontsource-variable/inter'
 import './styles.css'
 import './upgrade.css'
+import { ThemePicker } from './theme'
 import { Intro } from './intro'
 import { TimeMachine, Impact } from './temporal'
 import { Playground } from './playground'
 import {
-  ago,
   showcase,
   connected,
   pages,
@@ -49,7 +47,6 @@ import {
   type Panel,
   type Space,
   type Summary,
-  type Events,
 } from './api'
 import { Dashboard } from './dashboard'
 import { Audit, CheckTable, Detail, Findings, HistoryPage, Verify } from './checks'
@@ -71,10 +68,13 @@ const icons = {
   api: CodeXml,
 }
 
-function Side({ page }: { page: Page }) {
+function Side({ page, close }: { page: Page; close: () => void }) {
   const { summary, open, go } = useApp()
   return (
-    <aside>
+    <aside id="navigation" aria-label="Workspace navigation">
+      <button className="icon drawer-close" aria-label="Close navigation" onClick={close}>
+        <X />
+      </button>
       <button className="brand" onClick={() => go('home')}>
         <img src="/logo.svg" alt="" />
         TruthSync
@@ -88,8 +88,7 @@ function Side({ page }: { page: Page }) {
               <div key={p}>
                 {p === 'overview' && <div className="nav-label">Workspace</div>}
                 {p === 'knowledge' && <div className="nav-label">Knowledge</div>}
-                {p === 'review' && <div className="nav-label">Monitoring</div>}
-                {p === 'benchmarks' && <div className="nav-label">Developer</div>}
+                {p === 'benchmarks' && <div className="nav-label">Tools</div>}
                 <button
                   className={page === p ? 'current' : ''}
                   aria-current={page === p ? 'page' : undefined}
@@ -104,49 +103,15 @@ function Side({ page }: { page: Page }) {
           })}
       </nav>
       <div className="side-end">
-        <button className="demo-card" onClick={() => open({ kind: 'demo' })}>
-          <svg className="art" viewBox="0 0 184 88" fill="none" aria-hidden="true">
-            <defs>
-              <pattern id="dots" x="0" y="0" width="10" height="10" patternUnits="userSpaceOnUse">
-                <circle cx="1" cy="1" r=".8" fill="#b5a3fd" />
-              </pattern>
-              <linearGradient id="layer" x2=".35" y2="1">
-                <stop stopColor="#b8aaff" />
-                <stop offset="1" stopColor="#6241e6" />
-              </linearGradient>
-            </defs>
-            <rect width="184" height="82" fill="url(#dots)" opacity=".6" />
-            {[20, 10, 0].map((y, i) => (
-              <g key={i} transform={'translate(0 ' + y + ')'} opacity={0.45 + i * 0.27}>
-                <path
-                  d="M51 32 Q50 29 56 27 L87 12 Q92 10 97 12 L129 27 Q135 31 131 34 L97 52 Q92 54 87 52 L53 35Z"
-                  fill="url(#layer)"
-                  stroke="#fff"
-                  strokeWidth="1.4"
-                />
-              </g>
-            ))}
-            <path
-              d="m79 32 8 5 17-11"
-              stroke="white"
-              strokeWidth="4"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-            <path
-              d="m34 35 2 7 6 2-6 2-2 7-2-7-7-2 7-2zm111-24 2.5 8 7 2.5-7 2.5-2.5 8-2.5-8-7-2.5 7-2.5z"
-              fill="#9376f7"
-            />
-          </svg>
-          <strong>Interactive demo</strong>
-          <span>See how policy changes trigger re-verification.</span>
-          <b>
-            Try demo <ArrowRight />
-          </b>
-        </button>
-        <button className="help" onClick={() => open({ kind: 'help' })}>
+        <button
+          className="help"
+          onClick={() => {
+            close()
+            open({ kind: 'help' })
+          }}
+        >
           <CircleHelp />
-          Help &amp; support
+          Help &amp; guide
         </button>
       </div>
     </aside>
@@ -197,37 +162,6 @@ function SearchBox() {
   )
 }
 
-function Notifications() {
-  const { base, summary, go } = useApp()
-  const { data, error } = useData<Events>(base + '/events')
-  return (
-    <Modal title="Workspace updates">
-      <div className="stack">
-        <button className="row" onClick={() => go('review')}>
-          {summary.pending} responses awaiting review <ChevronRight />
-        </button>
-        <button className="row" onClick={() => go('knowledge', 'conflicts')}>
-          {summary.conflicts.length} knowledge conflicts <ChevronRight />
-        </button>
-        <h3>Recent activity</h3>
-        {data ? (
-          data.rows.slice(0, 4).map((e) => (
-            <div className="row" key={e.id}>
-              {e.action}
-              <small>{ago(e.at)}</small>
-            </div>
-          ))
-        ) : (
-          <Loading error={error} />
-        )}
-        <button className="link" onClick={() => go('audit')}>
-          Open audit log <ArrowRight />
-        </button>
-      </div>
-    </Modal>
-  )
-}
-
 function Content({ panel: p }: { panel: Panel }): ReactNode {
   const { space, open, go, summary } = useApp()
   switch (p.kind) {
@@ -257,8 +191,6 @@ function Content({ panel: p }: { panel: Panel }): ReactNode {
       return <Help />
     case 'search':
       return <SearchBox />
-    case 'notifications':
-      return <Notifications />
     case 'profile':
       return (
         <Modal title={summary.actor + ' · ' + summary.role}>
@@ -291,6 +223,8 @@ function Content({ panel: p }: { panel: Panel }): ReactNode {
   }
 }
 
+const mobileLayout = matchMedia('(max-width: 900px)')
+
 function App() {
   const [hash, route] = useState(location.hash.slice(1))
   const [dest, query = ''] = hash.split('?')
@@ -299,7 +233,37 @@ function App() {
     !showcase && localStorage.getItem('truthsync-space') === 'workspace' ? 'workspace' : 'demo',
   )
   const [menu, setMenu] = useState(false)
-  const [sidebar, toggle] = useState(false)
+  const [mobile, setMobile] = useState(mobileLayout.matches)
+  const [drawerOpen, setDrawerOpen] = useState(false)
+  const [collapsed, setCollapsed] = useState(
+    () => localStorage.getItem('truthsync-sidebar') === 'closed',
+  )
+  const menuButton = useRef<HTMLButtonElement>(null)
+  const visible = mobile ? drawerOpen : !collapsed
+
+  function toggleSidebar() {
+    if (mobile) {
+      setDrawerOpen(!drawerOpen)
+    } else {
+      localStorage.setItem('truthsync-sidebar', collapsed ? 'open' : 'closed')
+      setCollapsed(!collapsed)
+    }
+  }
+
+  useEffect(() => {
+    function resize() {
+      setDrawerOpen(false)
+      setMobile(mobileLayout.matches)
+    }
+    mobileLayout.addEventListener('change', resize)
+    return () => mobileLayout.removeEventListener('change', resize)
+  }, [])
+  useEffect(() => {
+    if (!drawerOpen) return
+    document.querySelector<HTMLButtonElement>('.drawer-close')?.focus()
+    return () => menuButton.current?.focus()
+  }, [drawerOpen])
+
   const [days, setDays] = useState(14)
   const [version, bump] = useState(0)
   const [toast, say] = useState('')
@@ -311,14 +275,21 @@ function App() {
   }, [])
   const base = '/api/' + space
   const { data: summary, error } = useData<Summary>(base + '/summary?days=' + days, version)
+  function selectSpace(next: Space, destination: Page = 'overview') {
+    localStorage.setItem('truthsync-space', next)
+    switchTo(next)
+    go(destination)
+  }
+
   function go(dest: Page, q = '') {
-    if (page === 'home' && ['time', 'lab', 'impact'].includes(dest)) {
+    // The landing page comparison always refers to the sample refund policy.
+    if (page === 'home' && dest === 'impact') {
       switchTo('demo')
       localStorage.setItem('truthsync-space', 'demo')
-      if (dest === 'impact') q = 'id=2'
+      q = 'id=2'
     }
     location.hash = dest + (q ? '?' + q : '')
-    if (matchMedia('(max-width: 900px)').matches) toggle(false)
+    setDrawerOpen(false)
     open(null)
     setMenu(false)
     window.scrollTo(0, 0)
@@ -330,6 +301,8 @@ function App() {
   useEffect(() => {
     const onHash = () => {
       route(location.hash.slice(1))
+      setDrawerOpen(false)
+      setMenu(false)
       open(null)
     }
     const auth = () => setLocked(true)
@@ -340,15 +313,17 @@ function App() {
       }
       if (e.key === 'Escape') {
         setMenu(false)
-        if (matchMedia('(max-width: 900px)').matches) toggle(false)
+        setDrawerOpen(false)
       }
     }
     window.addEventListener('hashchange', onHash)
     window.addEventListener('locked', auth)
     window.addEventListener('keydown', keys)
-    const timer = setInterval(() => {
-      if (!showcase && !document.hidden) refresh()
-    }, 60000)
+    const timer = showcase
+      ? undefined
+      : setInterval(() => {
+          if (!document.hidden) refresh()
+        }, 60000)
     return () => {
       window.removeEventListener('hashchange', onHash)
       window.removeEventListener('locked', auth)
@@ -402,54 +377,43 @@ function App() {
     )
   return (
     <Workspace.Provider
-      value={{ base, space, summary, version, days, setDays, go, open, query, refresh }}
+      value={{ base, space, summary, version, days, setDays, go, open, query, refresh, selectSpace }}
     >
       {page === 'home' ? (
         <Intro />
       ) : (
-        <div className={'shell ' + (sidebar ? 'toggled' : '')}>
-          <Side page={page} />
-          {sidebar && (
-            <button className="shade" aria-label="Close navigation" onClick={() => toggle(false)} />
+        <div className={visible ? 'shell' : 'shell collapsed'}>
+          {visible && <Side page={page} close={() => setDrawerOpen(false)} />}
+          {drawerOpen && (
+            <div className="shade" aria-hidden="true" onClick={() => setDrawerOpen(false)} />
           )}
-          <div className="workspace">
+          <div className="workspace" inert={drawerOpen}>
             <header className="topbar">
               <button
+                ref={menuButton}
                 aria-label="Toggle navigation"
+                aria-controls={visible ? 'navigation' : undefined}
+                aria-expanded={visible}
                 className="icon toggle"
-                onClick={() => toggle(!sidebar)}
+                onClick={toggleSidebar}
               >
-                <PanelLeft />
                 <Menu />
               </button>
               <i className="divider" />
               <div className="switcher">
-                <button
-                  disabled={summary.role === 'visitor'}
-                  onClick={() => setMenu(!menu)}
-                  aria-expanded={menu}
-                >
-                  <Building2 />
-                  {showcase
-                    ? 'Sample workspace'
-                    : summary.role === 'visitor'
-                      ? 'Read-only demo'
-                      : spaces[space]}
-                  {summary.role !== 'visitor' && <ChevronDown />}
-                </button>
+                {summary.role === 'visitor' ? (
+                  <span className="sample-label">Sample workspace</span>
+                ) : (
+                  <button onClick={() => setMenu(!menu)} aria-expanded={menu}>
+                    <Building2 /> {spaces[space]} <ChevronDown />
+                  </button>
+                )}
                 {menu && (
                   <>
                     <button className="dismiss" aria-label="Close menu" onClick={() => setMenu(false)} />
                     <div className="menu card">
                       {(Object.keys(spaces) as Space[]).map((s) => (
-                        <button
-                          key={s}
-                          onClick={() => {
-                            localStorage.setItem('truthsync-space', s)
-                            switchTo(s)
-                            go('overview')
-                          }}
-                        >
+                        <button key={s} onClick={() => selectSpace(s)}>
                           {s === 'demo' ? <Sparkles /> : <Boxes />}
                           {spaces[s]}
                           {s === space && <Check />}
@@ -468,25 +432,19 @@ function App() {
                 <span>Search…</span>
                 <kbd>Ctrl K</kbd>
               </button>
-              <button
-                className="icon bell"
-                aria-label="Workspace updates"
-                onClick={() => open({ kind: 'notifications' })}
-              >
-                <Bell />
-                {!!(summary.conflicts.length || summary.pending) && <i />}
-              </button>
-              <i className="divider" />
-              <button
-                className="avatar"
-                aria-label="Account and settings"
-                onClick={() => open({ kind: 'profile' })}
-              >
-                {summary.role.slice(0, 2).toUpperCase()}
-              </button>
+              <ThemePicker />
+              {summary.actor !== 'local' && summary.role !== 'visitor' && (
+                <button
+                  className="avatar"
+                  aria-label="Account and settings"
+                  onClick={() => open({ kind: 'profile' })}
+                >
+                  {summary.role.slice(0, 2).toUpperCase()}
+                </button>
+              )}
             </header>
             <main key={space + hash}>
-              {showcase && (
+              {showcase && ['lab', 'time', 'api'].includes(page) && (
                 <div role="status" className="showcase-status">
                   <span>Sample results · Dec 24, 2026</span>
                   <span>

@@ -5,12 +5,11 @@
   gap: 6px;
   font-size: 12px;
   color: var(--muted);
-  margin-bottom: 12px;
 }
 .intro {
   background:
-    radial-gradient(ellipse at 82% 39%, #ede8ff 0%, transparent 45%),
-    linear-gradient(165deg, #fff, #fafaff);
+    radial-gradient(ellipse at 82% 39%, light-dark(#ede8ff, #28213f) 0%, transparent 45%),
+    linear-gradient(165deg, var(--surface), var(--canvas));
   min-height: 100vh;
 }
 .intro > header,
@@ -21,14 +20,14 @@
 }
 .intro > header {
   height: 86px;
-  border-bottom: 1px solid #e8e6f2;
+  border-bottom: 1px solid var(--line);
 }
 .intro .brand {
   min-height: auto;
   padding: 0;
 }
 .intro header .actions {
-  gap: 30px;
+  gap: 14px;
   font-size: 14px;
   font-weight: 545;
 }
@@ -53,7 +52,7 @@
   line-height: 1.03;
   margin: 22px 0;
   font-weight: 720;
-  color: #17162c;
+  color: var(--text);
 }
 .hero em {
   font-style: normal;
@@ -62,7 +61,7 @@
 .hero > div > p {
   font-size: clamp(16px, 1.35vw, 19px);
   line-height: 1.62;
-  color: #646982;
+  color: var(--secondary);
   max-width: 545px;
 }
 .hero .actions {
@@ -92,8 +91,8 @@
 .stage:after {
   inset: 8%;
   mask-image: none;
-  background: #ddd6ff88;
-  border: 1px solid #d3c8ff;
+  background: light-dark(#ddd6ff88, #40346a88);
+  border: 1px solid var(--accent-border);
   border-radius: 26px;
   transform: rotate(6deg);
   z-index: -1;
@@ -106,7 +105,7 @@
     0 20px 60px #4a297a1f,
     0 4px 6px #35267708;
   border-radius: 22px;
-  border-color: #ece7ff;
+  border-color: var(--line);
 }
 .proof .row > svg {
   color: var(--purple);
@@ -149,35 +148,34 @@
 .proof .correction span {
   margin-bottom: 4px;
 }
-.steps-row {
-  border-top: 1px solid var(--line);
-  padding: 32px 0 48px;
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 5%;
+.own-documents {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 18px 22px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  border-radius: 14px;
 }
-.steps-row button {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  align-content: start;
-  gap: 7px 16px;
-}
-.steps-row svg {
-  grid-row: span 2;
-  background: #ede8ff;
-  padding: 10px;
-  width: 40px;
-  height: 40px;
-  color: var(--purple);
-  border-radius: 12px;
-}
-.steps-row strong {
-  font-size: 16px;
-  letter-spacing: -0.35px;
-}
-.steps-row span {
+.own-documents p {
   color: var(--muted);
-  line-height: 1.6;
+  margin-top: 5px;
+  font-size: 13px;
+}
+.own-documents .actions {
+  gap: 18px;
+}
+.intro .own-documents {
+  padding: 28px 0;
+  background: transparent;
+  border: none;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+}
+.intro .own-documents p {
+  font-size: 14px;
 }
 .why {
   font-size: 13px;
@@ -209,23 +207,13 @@ details.padded[open] summary:before {
     font-size: 13px;
     padding-inline: 10px;
   }
-  .steps-row {
-    gap: 18px;
-  }
-  .steps-row button {
-    display: flex;
-    flex-direction: column;
-  }
   .intro header .actions {
     gap: 15px;
   }
 }
 @media (max-width: 770px) {
-  .hero,
-  .steps-row {
-    grid-template-columns: 1fr;
-  }
   .hero {
+    grid-template-columns: 1fr;
     padding: 34px 0 0;
     gap: 32px;
   }
@@ -244,8 +232,23 @@ details.padded[open] summary:before {
   .intro .brand {
     font-size: 20px;
   }
-  .intro header button:not(.btn) {
+  .intro header .actions {
+    gap: 8px;
+  }
+  .intro header .btn {
+    font-size: 12px;
+  }
+  .intro header button .lucide {
     display: none;
+  }
+  .intro .brand {
+    gap: 6px;
+  }
+  .intro .brand img {
+    width: 25px;
+  }
+  .intro .own-documents {
+    margin-top: 24px;
   }
   .stage {
     padding: 0;
@@ -253,12 +256,6 @@ details.padded[open] summary:before {
   .stage:after {
     inset: 2%;
     transform: rotate(3deg);
-  }
-  .steps-row {
-    margin-top: 25px;
-  }
-  .steps-row button {
-    display: grid;
   }
   .intro .btn {
     padding-inline: 10px;
@@ -287,9 +284,6 @@ details.padded[open] summary:before {
 .shell .side-end {
   padding-top: 15px;
 }
-.shell .demo-card .art {
-  display: none;
-}
 .scrub input[type='range'] {
   width: 100%;
   padding: 0;
@@ -302,13 +296,13 @@ details.padded[open] summary:before {
   overflow-wrap: anywhere;
 }
 .diff ins {
-  background: #d6f7e5;
-  color: #056748;
+  background: var(--green-bg);
+  color: var(--green);
   text-decoration: none;
 }
 .diff del {
-  background: #ffdee2;
-  color: #b13146;
+  background: var(--red-bg);
+  color: var(--red);
 }
 .impact-grid {
   display: grid;
@@ -316,7 +310,7 @@ details.padded[open] summary:before {
   gap: 10px;
 }
 .impact-grid > div {
-  background: #f7f8fd;
+  background: var(--canvas);
   border-radius: 11px;
   padding: 15px;
   display: grid;
@@ -326,7 +320,7 @@ details.padded[open] summary:before {
   font-size: 26px;
 }
 .update {
-  border: 1px solid #e2dcff;
+  border: 1px solid var(--accent-border);
 }
 @media (max-height: 790px) {
   .shell nav button {
@@ -334,12 +328,6 @@ details.padded[open] summary:before {
   }
   .shell .nav-label {
     margin-block: 12px 6px;
-  }
-  .shell .demo-card span {
-    display: none;
-  }
-  .shell .demo-card {
-    padding: 10px 14px;
   }
   .shell .side-end {
     padding-top: 8px;
@@ -356,7 +344,7 @@ details.padded[open] summary:before {
   width: 100%;
 }
 .bench-scroll .chosen {
-  background: #f4f1ff;
+  background: var(--accent-bg);
 }
 .bench-scroll .matrix td {
   padding: 4px;
@@ -368,16 +356,16 @@ details.padded[open] summary:before {
   font-weight: 630;
 }
 .matrix .right {
-  background: #ddf7ee;
-  color: #107558;
+  background: var(--green-bg);
+  color: var(--green);
 }
 .matrix .wrong {
-  background: #fff0e2;
-  color: #99450c;
+  background: var(--amber-bg);
+  color: var(--amber);
 }
 .matrix button:disabled {
-  background: #f7f8fb;
-  color: #767a8c;
+  background: var(--canvas);
+  color: var(--muted);
 }
 .matrix button[aria-pressed='true'] {
   box-shadow: inset 0 0 0 2px var(--purple);
@@ -401,7 +389,15 @@ nav {
   .hero {
     padding-block: 5vh;
   }
-  .steps-row {
-    padding-top: 24px;
+}
+@media (max-width: 370px) {
+  .intro > header {
+    width: 96%;
+  }
+  .intro header .btn {
+    padding-inline: 6px;
+  }
+  .intro .brand {
+    font-size: 17px;
   }
 }
