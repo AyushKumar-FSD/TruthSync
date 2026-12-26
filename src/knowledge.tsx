@@ -29,7 +29,7 @@ export function Knowledge() {
   return (
     <>
       <Heading title="Knowledge base">
-        {role === 'admin' && (
+        {['admin', 'guest'].includes(role) && (
           <button className="btn primary" onClick={() => open({ kind: 'upload' })}>
             <Upload />
             Add document
@@ -140,7 +140,9 @@ export function Knowledge() {
           </div>
           {!visible.length && (
             <div className="empty">
-              No documents in this view. Add a policy or include historical versions.
+              {role === 'guest' && !documents.length
+                ? 'Start with Add document. Upload a policy or paste a rule, then verify an answer.'
+                : 'No documents in this view. Add a policy or include historical versions.'}
             </div>
           )}
         </section>
@@ -189,8 +191,11 @@ export function DocumentDetail({ id }: { id: number }) {
               <ChevronRight />
             </button>
           ))}
-          {role === 'admin' && (
-            <button className="btn primary" onClick={() => open({ kind: 'upload', doc: versions[0] })}>
+          {['admin', 'guest'].includes(role) && (
+            <button
+              className="btn primary"
+              onClick={() => open({ kind: 'upload', doc: versions[0] })}
+            >
               <FilePlus2 />
               Add new version
             </button>
@@ -205,6 +210,7 @@ export function DocumentDetail({ id }: { id: number }) {
 
 export function UploadDoc({ doc }: { doc?: Doc }) {
   const { summary, base, open, refresh, go } = useApp()
+  const guest = summary.role === 'guest'
   const [title, name] = useState(doc?.title || '')
   const [body, set] = useState('')
   const [authority, rank] = useState(doc?.authority || 'Official')
@@ -215,12 +221,22 @@ export function UploadDoc({ doc }: { doc?: Doc }) {
   function read(file?: File) {
     if (!file) return
     run(async () => {
+      if (!/\.(pdf|txt|md|markdown)$/i.test(file.name))
+        throw Error('Choose a PDF, TXT or Markdown file.')
       if (file.size > 5 * 1024 * 1024) throw Error('Select a file smaller than 5 MB.')
       const text = file.name.toLowerCase().endsWith('.pdf')
-        ? (await request<{ body: string }>('/api/extract', file)).body
+        ? guest
+          ? await (await import('./pdf')).readPdf(file)
+          : (await request<{ body: string }>('/api/extract', file)).body
         : await file.text()
       if (text.includes('\0') || text.includes('\uFFFD')) throw Error('Use UTF-8 text or a PDF.')
-      if (text.length > 100000) throw Error('Split this document into smaller sections.')
+      if (!text.trim()) throw Error('This document is empty.')
+      if (text.length > (guest ? 8000 : 100000))
+        throw Error(
+          guest
+            ? 'Split the document into sections of up to 8,000 characters.'
+            : 'Split this document into smaller sections.',
+        )
       set(text)
       if (!title) name(file.name.replace(/\.[^.]+$/, ''))
     })
@@ -228,16 +244,17 @@ export function UploadDoc({ doc }: { doc?: Doc }) {
   function submit(e: FormEvent) {
     e.preventDefault()
     run(async () => {
-      const { changed, queued, id } = await request<{ changed: number; queued: boolean; id: number }>(
-        base + '/documents',
-        {
-          title,
-          body,
-          authority,
-          effective,
-          expires: expires || null,
-        },
-      )
+      const { changed, queued, id } = await request<{
+        changed: number
+        queued: boolean
+        id: number
+      }>(base + '/documents', {
+        title,
+        body,
+        authority,
+        effective,
+        expires: expires || null,
+      })
       refresh(
         queued
           ? 'Document saved · Rechecking in background'
@@ -251,8 +268,15 @@ export function UploadDoc({ doc }: { doc?: Doc }) {
     <Modal title={doc ? 'Add new version' : 'Add document'}>
       <form className="stack" onSubmit={submit}>
         <label className="file">
-          <Upload /> PDF, TXT or Markdown · 5 MB · OCR for up to 10 scanned pages
-          <input type="file" accept=".pdf,.txt,.md" onChange={(e) => read(e.target.files?.[0])} />
+          <Upload />{' '}
+          {guest
+            ? 'Text PDF (10 pages), TXT or Markdown · 5 MB'
+            : 'PDF, TXT or Markdown · 5 MB · OCR for up to 10 scanned pages'}
+          <input
+            type="file"
+            accept=".pdf,.txt,.md,.markdown"
+            onChange={(e) => read(e.target.files?.[0])}
+          />
         </label>
         <label>
           Document title
@@ -300,7 +324,11 @@ export function UploadDoc({ doc }: { doc?: Doc }) {
             onChange={(e) => set(e.target.value)}
           />
         </label>
-        <small>Check the text and numbers before publishing. Saved versions are permanent.</small>
+        <small>
+          {guest
+            ? 'Review before publishing to the server. Up to 8,000 characters and 40 statements per document. Use non-sensitive text.'
+            : 'Check the text and numbers before publishing. Saved versions are permanent.'}
+        </small>
         <ErrorText error={error} />
         <button disabled={busy} className="btn primary">
           {busy ? 'Processing…' : previous ? 'Publish version' : 'Publish document'}

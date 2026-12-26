@@ -339,7 +339,7 @@ export function Dashboard() {
         <section className="card padded stack">
           <h2>Start with a document</h2>
           <p>TruthSync needs a policy or reference document before it can verify an answer.</p>
-          {summary.role === 'admin' ? (
+          {['admin', 'guest'].includes(summary.role) ? (
             <div>
               <button className="btn primary" onClick={() => open({ kind: 'upload' })}>
                 Add document <ArrowRight />

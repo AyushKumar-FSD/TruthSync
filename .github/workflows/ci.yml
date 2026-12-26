@@ -46,4 +46,20 @@ jobs:
           curl -fsS http://127.0.0.1:8181/api/scenario | python -c 'import json,sys; s=json.load(sys.stdin); assert s["before"]["status"]=="verified" and s["after"]["status"]=="outdated"'
           curl -fsS http://127.0.0.1:8181/api/demo/impact/2 > /dev/null
           test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8181/api/workspace/summary)" = 403
+          python - <<'PY'
+          import httpx
+          with httpx.Client(base_url="http://127.0.0.1:8181/api/",timeout=30) as client:
+              key = client.post("sessions", json={}).raise_for_status().json()["token"]
+              client.headers["Authorization"] = "Bearer " + key
+              rule = "Library books can be borrowed for 21 days."
+              for day, body in [("2025-01-01", rule), ("2025-12-01", rule.replace("21", "14"))]:
+                  client.post("temporary/documents", json=dict(
+                      title="Lending", effective=day, authority="Official", body=body
+                  )).raise_for_status()
+                  if body == rule:
+                      assert client.post("temporary/verify", json={"text": rule}).json()["status"] == "verified"
+              assert client.get("temporary/checks/1").json()["status"] == "outdated"
+              client.post("temporary/end", json={}).raise_for_status()
+              assert client.get("temporary/summary").status_code == 410
+          PY
           docker stop demo

@@ -401,3 +401,17 @@ nav {
     font-size: 17px;
   }
 }
+.session-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 10px var(--pad);
+  background: var(--accent-bg);
+  color: var(--secondary);
+  font-size: 13px;
+}
+.session-bar .link {
+  font-size: inherit;
+}

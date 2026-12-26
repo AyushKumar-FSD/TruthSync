@@ -22,7 +22,7 @@ from starlette.concurrency import run_in_threadpool
 from starlette.middleware.cors import CORSMiddleware
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from . import store, chat, access, ocr
+from . import store, chat, access, ocr, sessions
 from .engine import DATE, Knowledge, split
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -82,6 +82,8 @@ class Review(Input):
 
 def file_for(space):
     if PUBLIC:
+        if space != "demo":
+            raise HTTPException(403, "Sample access only.")
         return DATA / "public-samples.db"
     if space == "workspace" and os.getenv("TRUTHSYNC_DATABASE_URL"):
         url = os.environ["TRUTHSYNC_DATABASE_URL"]
@@ -94,6 +96,8 @@ def file_for(space):
 async def schedule():
     while True:
         await asyncio.sleep(3)
+        if PUBLIC:
+            sessions.sweep()
         for space in SPACES:
             try:
                 path = file_for(space)
@@ -121,6 +125,8 @@ async def lifespan(_):
     task.cancel()
     with suppress(asyncio.CancelledError):
         await task
+    if PUBLIC:
+        sessions.sweep(shutdown=True)
 
 
 app = FastAPI(
@@ -140,13 +146,18 @@ async def protect(request: Request, call_next):
         if origin and origin != DEMO_ORIGIN and urlparse(origin).netloc != request.headers.get("host"):
             return JSONResponse({"detail": "Origin not allowed."}, 403)
         name, role = "local", "admin"
+        private = route.startswith("/api/temporary/")
+        if not PUBLIC and (private or route == "/api/sessions"):
+            return JSONResponse({"detail": "Use the local workspace."}, 404)
         if PUBLIC:
-            name, role = "visitor", "visitor"
+            name = role = "guest" if private else "visitor"
             if route.startswith("/api/workspace") or (
                 request.method != "GET"
-                and route not in ("/api/demo/chat", "/api/demo/preview", "/api/sandbox/preview")
+                and not private
+                and route
+                not in ("/api/demo/chat", "/api/demo/preview", "/api/sandbox/preview", "/api/sessions")
             ):
-                return JSONResponse({"detail": "This demo is read-only."}, 403)
+                return JSONResponse({"detail": "The sample workspace is read-only."}, 403)
         elif KEY or USERS:
             name, role = access.identity(request, KEY, VERIFY_KEY, USERS)
             if not name:
@@ -163,21 +174,39 @@ async def protect(request: Request, call_next):
         request.state.role = role
         if request.method == "POST":
             size = request.headers.get("content-length", "")
-            if not size.isdecimal() or int(size) > (12000 if PUBLIC else 5 * 1024 * 1024):
+            maximum = (65536 if private else 12000) if PUBLIC else 5 * 1024 * 1024
+            if not size.isdecimal() or len(size) > 10 or int(size) > maximum:
                 return JSONResponse(
-                    {
-                        "detail": "Send a Content-Length and at most 12 KB."
-                        if PUBLIC
-                        else "Send a Content-Length and at most 5 MB."
-                    },
-                    413,
+                    {"detail": f"Send a Content-Length and at most {maximum} bytes."}, 413
                 )
-            if request.headers.get("content-type", "").split(";")[0] not in (
-                "application/json",
-                "application/pdf",
-            ):
-                return JSONResponse({"detail": "Expected JSON or PDF."}, 415)
-    response = await call_next(request)
+            media = request.headers.get("content-type", "").split(";")[0]
+            if media != "application/json" and (PUBLIC or media != "application/pdf"):
+                return JSONResponse({"detail": "Unsupported file type."}, 415)
+    try:
+        if PUBLIC and route.startswith("/api/temporary/"):
+            authorization = request.headers.get("authorization", "")
+            key = authorization.removeprefix("Bearer ")
+            session = sessions.active.get(key) if key != authorization else None
+            if not session:
+                raise HTTPException(410, "This temporary workspace has ended.")
+            # A queued request must not reopen an expired or deleted database.
+            async with session.lock:
+                if sessions.active.get(key) is not session:
+                    raise HTTPException(410, "This temporary workspace has ended.")
+                if sessions.expired(session):
+                    sessions.discard(key)
+                    raise HTTPException(410, "This temporary workspace has ended.")
+                if route != "/api/temporary/end":
+                    sessions.limit(sessions.traffic, 300)
+                    if request.method == "POST":
+                        sessions.limit(session.writes, 30)
+                request.state.session_key = key
+                request.state.uri = session.uri
+                response = await call_next(request)
+        else:
+            response = await call_next(request)
+    except HTTPException as exc:
+        response = JSONResponse({"detail": exc.detail}, exc.status_code)
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["Content-Security-Policy"] = (
         "default-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'"
@@ -200,13 +229,13 @@ async def protect(request: Request, call_next):
     return response
 
 
-# Only the public, read-only instance accepts requests from a separate demo site.
+# Only the configured static demo can call the public API cross-origin.
 if DEMO_ORIGIN:
     app.add_middleware(
         CORSMiddleware,
         allow_origins=[DEMO_ORIGIN],
         allow_methods=["GET", "POST"],
-        allow_headers=["Content-Type"],
+        allow_headers=["Content-Type", "Authorization"],
     )
 
 
@@ -215,8 +244,19 @@ async def validation_error(_, error):
     return JSONResponse({"detail": str(error)}, 422)
 
 
-def database(space: Literal["demo", "workspace"]):
-    path = file_for(space)
+@app.post("/api/sessions")
+async def start_session():
+    return sessions.create()
+
+
+@app.post("/api/temporary/end")
+async def end_session(request: Request):
+    sessions.discard(request.state.session_key)
+    return {"deleted": True}
+
+
+def database(space: Literal["demo", "workspace", "temporary"], request: Request):
+    path = request.state.uri if space == "temporary" else file_for(space)
     store.roll_clock(path)
     return path
 
@@ -287,6 +327,8 @@ def publish(path: DB, payload: Document):
         db.execute("BEGIN IMMEDIATE")
         if store.pending(db):
             raise HTTPException(409, "Re-verification is still in progress. Retry after it finishes.")
+        if PUBLIC:
+            sessions.check_document(db, payload.title, payload.body, lines)
         doc_id = store.insert_doc(db, **payload.model_dump(mode="json"))
         kb = Knowledge(db.execute("SELECT * FROM documents ORDER BY id DESC"))
         run, changed = store.dispatch(db, kb, store.today(), doc_id)
@@ -346,6 +388,8 @@ def compare(path: DB, doc_id: int):
 def verify_many(path, responses, as_of):
     pinned = as_of.isoformat() if as_of else None
     with store.connection(path) as db:
+        if PUBLIC:
+            sessions.check_answers(responses, db)
         kb = store.index(db, path)
         results = [store.analyze(kb, text, pinned or store.today()) for text in responses]
         db.execute("BEGIN IMMEDIATE")
@@ -377,6 +421,8 @@ def playground(path: DB, payload: Prompt):
 
 @app.post("/api/{space}/preview")
 def preview(path: DB, payload: Verification):
+    if PUBLIC:
+        sessions.check_answers([payload.text])
     with store.connection(path) as db:
         kb = store.index(db, path)
     result, elapsed = store.analyze(
@@ -411,6 +457,8 @@ def review(path: DB, check_id: int, payload: Review):
         if row["revision"] != payload.revision or row["reviewed"] or row["status"] == "verified":
             raise HTTPException(409, "The verification has changed. Reopen it before reviewing.")
         if payload.correction:
+            if PUBLIC:
+                sessions.check_answers([payload.correction])
             kb = store.index(db, path)
             result, ms = store.analyze(kb, payload.correction, row["as_of"] or store.today())
             prior = json.loads(row["result"])["claims"]

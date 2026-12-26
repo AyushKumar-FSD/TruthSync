@@ -125,7 +125,15 @@ The [recruiter demo](https://truthsync-demo.onrender.com/) serves the dashboard 
 1. To refresh the sample results after changing policies or verification logic, run `python -m evaluation.export_demo` in the project environment. It creates a temporary demo database with a fixed clock and writes `showcase/samples.json`. Review and commit the generated file.
 2. On the static site, set `SKIP_INSTALL_DEPS=true` to skip Python dependencies. Build with `npm ci && npm run build:showcase` and publish `dist-showcase`. For a separate deployment, change the public server URL in `src/api.ts` before building.
 3. On the Docker web service, set `TRUTHSYNC_PUBLIC_DEMO=1` and `TRUTHSYNC_DEMO_ORIGIN=https://truthsync-demo.onrender.com`. Use your own static site's exact HTTPS origin with no trailing slash. Leave this setting unset for a private installation.
-4. Redeploy both services from the same revision after changes. For repositories connected by public URL, use **Manual Deploy → Deploy latest commit** in each service. To test without the server, build the static demo, set `SHOWCASE=1` and run `npm run test:ui`.
+4. Redeploy both services from the same revision after changes. For repositories connected by public URL, use **Manual Deploy → Deploy latest commit** in each service. To test both paths, build the static demo, set `SHOWCASE=1` and run `npm run test:ui`. Playwright starts the static build and an isolated local public-mode API. The tour tests block the API. Session tests send requests to the local verifier. Set `LIVE_DEMO=1` instead only when intentionally smoke-testing this project's hosted deployment. This runs two flows with fictional documents, then deletes each test workspace.
+
+### Temporary visitor sessions
+
+- `POST /api/sessions` issues a random bearer token for an empty database. The browser uses session storage and sends the bearer only on `/api/temporary/*` calls. Do not share a session tab, duplicate it on a shared device or log bearer values. The public service denies access to `/api/workspace`.
+- Each session has a separate in-memory SQLite database. Requests for one session serialize under its own lock. Server-side checks enforce an absolute 30-minute deadline. Maintenance sweeps idle databases every three seconds. `POST /api/temporary/end` revokes access and closes the database. Expiry and deletion also clear cached document indexes, evidence and model inputs. Restarts and sleep discard all visitor databases.
+- Keep one process and one replica. A maximum of 12 sessions can exist. This is an admission limit, not a measured concurrency guarantee. There are at most 12 starts and 300 private API calls per minute, with 30 writes or previews per session per minute. Ending a session is always available. The SQLite limit is 512 pages per workspace. See [document and verification limits](../README.md#verify-your-own-documents).
+- The browser lazy-loads [PDF.js](https://mozilla.github.io/pdf.js/) for text extraction. The public API accepts JSON, never raw PDFs. Published text and checks go to the server. Local OCR, persistent storage and external provider credentials stay outside this flow. Use non-sensitive examples only.
+- For a zero-cost Render demo use Free compute and a static site on a Hobby workspace without a payment method. [Monthly allowances](https://render.com/docs/free#monthly-usage-limits) are shared. At the free bandwidth limit, services may be suspended. [Adding a payment method can enable overage charges](https://render.com/docs/outbound-bandwidth).
 
 ## Access and operations
 
@@ -137,7 +145,7 @@ The [recruiter demo](https://truthsync-demo.onrender.com/) serves the dashboard 
 | TRUTHSYNC_USERS | JSON map of names to objects with role and token. Tokens must be unique and at least 24 characters. |
 | TRUTHSYNC_VERIFY_KEY | Separate machine key. Requires owner key. Only POST verify and batch in My workspace. |
 | TRUTHSYNC_HOST | Additional trusted hostname without scheme or port |
-| TRUTHSYNC_PUBLIC_DEMO | Set to 1 for sample-only read access and interactive previews |
+| TRUTHSYNC_PUBLIC_DEMO | Set to 1 for read-only samples, previews and temporary visitor sessions |
 | TRUTHSYNC_CHAT_URL, TRUTHSYNC_CHAT_MODEL, TRUTHSYNC_CHAT_KEY | Optional HTTPS chat completions endpoint, model identifier and key |
 | TRUTHSYNC_WEBHOOK | Optional HTTPS destination for private workspace completion counts |
 
@@ -147,7 +155,7 @@ Admins publish and review. Reviewers verify and approve. Developers verify and i
 {"alex":{"role":"reviewer","token":"<replace-with-a-unique-random-secret>"}}
 ```
 
-The browser holds the key in memory. Sign out from the profile or reload. Without owner or named keys, access is restricted to loopback. Keep development servers local. Serve remote instances behind HTTPS with rate and body limits. Allow source uploads only from trusted administrators. For untrusted PDFs, isolate extraction in a resource-limited worker before exposing ingestion. Use protected storage, backups, retention controls and encrypted database connections. Audit records retain old responses and corrections. They can be modified by a database administrator.
+The browser holds the key in memory. Sign out from the profile or reload. Without owner or named keys, access is restricted to loopback. Keep development servers local. Serve remote instances behind HTTPS with rate and body limits. In persistent installations, restrict source uploads to trusted administrators. Keep the raw PDF extraction endpoint closed to anonymous users. Use protected storage, backups, retention controls and encrypted database connections. Audit records retain old responses and corrections. They can be modified by a database administrator.
 
 External chat is opt-in and sends the question to the configured endpoint. Webhooks send aggregate counts with a run ID, retry failed delivery up to three total attempts and can be duplicated after a crash. Receivers should deduplicate by run ID. Investigate rows with three failed attempts in notifications. Structured application logs include request ID, route template, status and elapsed time. Disable raw proxy or Uvicorn access logs where search queries could contain confidential text. `GET /api/health` is a process liveness check.
 

@@ -267,7 +267,7 @@ export function Verify() {
         {!summary.documents.length && (
           <div className="notice">
             No knowledge sources yet.{' '}
-            {summary.role === 'admin' && (
+            {['admin', 'guest'].includes(summary.role) && (
               <button type="button" className="link" onClick={() => open({ kind: 'upload' })}>
                 Add a document
               </button>
@@ -275,7 +275,9 @@ export function Verify() {
           </div>
         )}
         <label>
-          {bulk ? 'Responses · one per line, up to 100' : 'AI-generated response'}
+          {bulk
+            ? 'Responses · one per line, up to ' + (summary.role === 'guest' ? 10 : 100)
+            : 'AI-generated response'}
           <textarea
             rows={6}
             required
@@ -285,6 +287,12 @@ export function Verify() {
             placeholder="Paste your AI assistant’s response here…"
           />
         </label>
+        {summary.role === 'guest' && (
+          <small>
+            Up to 5 claims and 2,000 characters per answer · {25 - summary.total} saved answers
+            remaining
+          </small>
+        )}
         {bulk && (
           <label className="file">
             <Upload /> Import a text file
@@ -330,7 +338,13 @@ export function Verify() {
   )
 }
 
-export function Findings({ result, corrections = true }: { result: Result; corrections?: boolean }) {
+export function Findings({
+  result,
+  corrections = true,
+}: {
+  result: Result
+  corrections?: boolean
+}) {
   const { open } = useApp()
   return (
     <div className="stack">
@@ -450,7 +464,7 @@ export function Detail({ id }: { id: number }) {
               Reviewed
             </span>
           ) : (
-            ['admin', 'reviewer'].includes(summary.role) &&
+            ['admin', 'reviewer', 'guest'].includes(summary.role) &&
             r.status !== 'verified' && (
               <>
                 {edit !== null && (

@@ -52,7 +52,14 @@ type Report = Suite & {
   platform: string
   impact: { initial: number; remaining: number }
   scale: { rows: number; unique: number; ms: number; changed: number }[]
-  load: { clients: number; requests: number; errors: number; rps: number; p95: number; mean: number }[]
+  load: {
+    clients: number
+    requests: number
+    errors: number
+    rps: number
+    p95: number
+    mean: number
+  }[]
 }
 const pct = (v: number | null) => (v == null ? '—' : (v * 100).toFixed(1) + '%')
 const datasets = {
@@ -434,10 +441,15 @@ export function Help() {
       <div className="stack prose">
         <h3>Getting started</h3>
         <p>
-          {summary.role === 'visitor' ? 'Run the app locally and switch to ' : 'Switch to '}
-          <strong>My workspace</strong>. In Knowledge base, add your own document and publish it. Then
-          choose Verify response to check an answer against your sources.
+          Switch to <strong>My workspace</strong>. In Knowledge base, add your own document and
+          publish it. Then choose Verify response to check an answer against your sources.
         </p>
+        {['guest', 'visitor'].includes(summary.role) && (
+          <p>
+            Private workspaces last up to 30 minutes. Export results before leaving. For permanent
+            storage and scanned PDFs, run TruthSync locally.
+          </p>
+        )}
         <p>
           <a className="link" href={guideUrl} target="_blank" rel="noreferrer">
             Open the illustrated guide (PDF)
@@ -493,7 +505,7 @@ export function API() {
         </div>
         <p className="muted">
           {showcase
-            ? 'The sample replays a saved API result. Edit the claim to send a live request.'
+            ? 'This sandbox uses sample policies. Edit the claim to send a live request.'
             : 'Runs against demo policies without saving a response.'}{' '}
           Change the date to January 2026 and compare.
         </p>
@@ -534,8 +546,8 @@ export function API() {
       <section className="card padded stack prose">
         <h2>Verify a chatbot response</h2>
         <p>
-          Call TruthSync from your backend. Each request saves the result in My workspace, separate from
-          the demo. Omit <code>as_of</code> to follow the live policy.
+          This integration requires a self-hosted server. Each request saves the result in its
+          permanent workspace. Omit <code>as_of</code> to follow the live policy.
         </p>
         <div className="row">
           <b>JavaScript · Node.js</b>
@@ -573,16 +585,16 @@ export function API() {
           <code key={route}>{route.replace(' ', ' ' + base)}</code>
         ))}
         <p>
-          For bulk requests, send an array of up to 100 strings in <code>responses</code>. Full schema at{' '}
-          <code>/api/openapi.json</code>.
+          For bulk requests, send an array of up to 100 strings in <code>responses</code>. Full
+          schema at <code>/api/openapi.json</code>.
         </p>
         <h3>Access control</h3>
         <p>
-          Loopback access works without a key by default. Configure named admin, reviewer and developer
-          keys with <code>TRUTHSYNC_USERS</code> or set <code>TRUTHSYNC_KEY</code> for administrators.
-          For external chatbots, also set a distinct <code>TRUTHSYNC_VERIFY_KEY</code>. That key can only
-          submit verifications and batches in My workspace. Keep keys in the backend and use HTTPS before
-          remote use.
+          Loopback access works without a key by default. Configure named admin, reviewer and
+          developer keys with <code>TRUTHSYNC_USERS</code> or set <code>TRUTHSYNC_KEY</code> for
+          administrators. For external chatbots, also set a distinct{' '}
+          <code>TRUTHSYNC_VERIFY_KEY</code>. That key can only submit verifications and batches in
+          My workspace. Keep keys in the backend and use HTTPS before remote use.
         </p>
       </section>
     </>

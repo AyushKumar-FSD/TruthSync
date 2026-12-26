@@ -1,7 +1,16 @@
 import { useEffect, useState } from 'react'
 import { ArrowRight, CalendarDays, GitCompare, History, RefreshCw } from 'lucide-react'
-import { dateLabel, labels, request, useApp, useData, type Doc, type Result, type Status } from './api'
-import { Badge, Heading, Loading } from './shared'
+import {
+  dateLabel,
+  labels,
+  request,
+  useApp,
+  useData,
+  type Doc,
+  type Result,
+  type Status,
+} from './api'
+import { Badge, Heading, Loading, VerifyButton } from './shared'
 import { Findings } from './checks'
 
 const sample = 'You can request a refund within 30 days.'
@@ -229,6 +238,7 @@ export function Impact() {
   return (
     <>
       <Heading title="Update impact">
+        {summary.role === 'guest' && <VerifyButton />}
         <button className="btn" onClick={() => go('time')}>
           <History />
           Time machine
@@ -282,7 +292,9 @@ export function Impact() {
                     </small>
                     <div className="diff">
                       {data.diff.map(([tag, a, b], n) => (
-                        <span key={n}>{tag === 'equal' ? a : i ? <ins>{b}</ins> : <del>{a}</del>} </span>
+                        <span key={n}>
+                          {tag === 'equal' ? a : i ? <ins>{b}</ins> : <del>{a}</del>}{' '}
+                        </span>
                       ))}
                     </div>
                   </>

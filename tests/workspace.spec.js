@@ -2,9 +2,31 @@ import { test, expect } from '@playwright/test'
 import { mkdirSync, readFileSync } from 'node:fs'
 
 const guide = process.env.GUIDE === '1'
-const demo = process.env.SHOWCASE === '1'
+const live = process.env.LIVE_DEMO === '1'
+const demo = live || process.env.SHOWCASE === '1'
 const policy = 'Appointment Cancellation Policy'
 const examples = 'docs/examples/'
+if (demo && !live) {
+  test.beforeEach(async ({ page }) => {
+    // Exercise the public build against a real, isolated public-mode server.
+    await page.route('https://truthsync-g1ya.onrender.com/**', async (route) => {
+      const req = route.request()
+      const url = new URL(req.url())
+      const response = await route.fetch({
+        url: 'http://127.0.0.1:8218' + url.pathname + url.search,
+        headers: { ...req.headers(), origin: 'https://truthsync-demo.onrender.com' },
+      })
+      expect(response.headers()['access-control-allow-origin']).toBe(
+        'https://truthsync-demo.onrender.com',
+      )
+      await route.fulfill({
+        response,
+        headers: { ...response.headers(), 'access-control-allow-origin': 'http://127.0.0.1:8217' },
+      })
+    })
+  })
+}
+
 const answer = readFileSync(examples + 'cancellation-v1.txt', 'utf8').trim()
 
 async function capture(page, name, section) {
@@ -24,7 +46,8 @@ test('Theme choices follow the device or override it across reloads', async ({ p
   await page.goto('/')
   const theme = page.getByLabel('Theme', { exact: true })
   await expect(theme).toHaveValue('system')
-  const background = () => page.locator('html').evaluate((el) => getComputedStyle(el).backgroundColor)
+  const background = () =>
+    page.locator('html').evaluate((el) => getComputedStyle(el).backgroundColor)
   const dark = await background()
   await page.emulateMedia({ colorScheme: 'light' })
   const light = await background()
@@ -64,18 +87,21 @@ test('Menu collapses on desktop and closes on mobile', async ({ page }) => {
   await expect(page.locator('aside')).toBeHidden()
   await capture(page, 'mobile')
   if (demo) {
-    await expect(page.getByText(/Run the app locally and switch to/)).toBeVisible()
-    await expect(page.getByRole('link', { name: 'Local setup' })).toHaveAttribute(
+    await expect(page.getByText(/private 30-minute workspace/)).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Guide (PDF)' })).toHaveAttribute(
       'href',
-      /#run-locally$/,
+      /TruthSync-Guide.pdf$/,
     )
+    await page.getByRole('button', { name: 'Sample workspace' }).click()
+    await page.locator('.menu').getByRole('button', { name: 'My workspace' }).click()
+    await expect(page.getByRole('dialog')).toContainText('non-sensitive')
   }
 })
 
 test('A user upload changes a live answer, preserves a dated check and supports review', async ({
   page,
 }) => {
-  test.skip(demo, 'Publishing requires a local workspace')
+  test.setTimeout(live ? 210000 : 90000)
   if (guide) await page.setViewportSize({ width: 1320, height: 1000 })
   const button = (name) => page.getByRole('button', { name, exact: true })
   const dialog = page.getByRole('dialog')
@@ -85,10 +111,19 @@ test('A user upload changes a live answer, preserves a dated check and supports 
   }
 
   await page.goto('/')
-  await button('Open dashboard').click()
-  await button('Demo workspace').click()
-  await capture(page, 'switcher', '.switcher .menu')
-  await page.locator('.menu').getByRole('button', { name: 'My workspace' }).click()
+  if (demo) {
+    await expect(button('My workspace')).toBeVisible()
+    await capture(page, 'start', '.own-documents')
+    await button('My workspace').click()
+    await capture(page, 'consent', 'dialog')
+    await button('Start workspace').click()
+    await expect(button('End session')).toBeVisible({ timeout: 105000 })
+    await capture(page, 'bar', '.session-bar')
+  } else {
+    await button('Open dashboard').click()
+    await button('Demo workspace').click()
+    await page.locator('.menu').getByRole('button', { name: 'My workspace' }).click()
+  }
   await expect(button('Add document')).toBeVisible()
 
   async function publish(version, day) {
@@ -106,6 +141,12 @@ test('A user upload changes a live answer, preserves a dated check and supports 
 
   await button('Add document').click()
   await publish(1, '2025-01-01')
+  if (demo) {
+    await expect(page.getByText('Re-verification report')).toBeVisible()
+    await page.reload()
+    await expect(button('End session')).toBeVisible()
+    await expect(page.getByText('Re-verification report')).toBeVisible()
+  }
   await nav('Verifications')
   for (const pinned of [false, true]) {
     await page.getByRole('button', { name: /Verify response/ }).click()
@@ -150,4 +191,84 @@ test('A user upload changes a live answer, preserves a dated check and supports 
     'Unsupported',
   ])
   await capture(page, 'batch', 'dialog')
+  if (demo) {
+    await button('Close').click()
+    const csv = page.waitForEvent('download')
+    await button('Export CSV').click()
+    expect(readFileSync(await (await csv).path(), 'utf8')).toContain(policy)
+    await button('End session').click()
+    await capture(page, 'delete', 'dialog')
+    await button('Delete workspace').click()
+    await expect(button('Sample workspace')).toBeVisible()
+    await expect(button('End session')).toHaveCount(0)
+  }
 })
+
+if (demo) {
+  test('A text PDF is read in the browser and cannot inherit a sample result', async ({ page }) => {
+    test.setTimeout(live ? 160000 : 45000)
+    const button = (name) => page.getByRole('button', { name, exact: true })
+    const dialog = page.getByRole('dialog')
+    const posted = []
+    page.on('request', (req) => {
+      if (req.method() === 'POST') posted.push(new URL(req.url()).pathname)
+    })
+    await page.goto('/')
+    await button('My workspace').click()
+    await button('Start workspace').click()
+    await expect(button('Add document')).toBeVisible({ timeout: 105000 })
+    await button('Add document').click()
+    const files = dialog.locator('input[type=file]')
+    await files.setInputFiles({
+      name: 'invalid.pdf',
+      mimeType: 'application/pdf',
+      buffer: Buffer.from('invalid'),
+    })
+    await expect(dialog.getByRole('alert')).toContainText('valid PDF')
+    await files.setInputFiles(examples + 'library-policy.pdf')
+    await expect(dialog.getByLabel('Document text')).toHaveValue(
+      /Library books can be borrowed for 21 days.*5 books\./,
+      { timeout: 15000 },
+    )
+    expect(posted).toEqual(['/api/sessions'])
+    await button('Publish document').click()
+    await expect(page.getByText('Re-verification report')).toBeVisible()
+    await button('Verifications').click()
+    await page.getByRole('button', { name: /Verify response/ }).click()
+    await button('Bulk verification').click()
+    await dialog
+      .getByLabel(/Responses ·/)
+      .fill('Library books can be borrowed for 21 days.\nYou can request a refund within 30 days.')
+    await button('Verify batch').click()
+    await expect(dialog.locator('tbody .badge')).toHaveText(['Verified', 'Unsupported'])
+    await button('Close').click()
+    await button('My workspace').click()
+    await button('Sample workspace').click()
+    await expect(page.locator('.session-bar')).toBeHidden()
+    await page.locator('.own-documents').getByRole('button', { name: 'My workspace' }).click()
+    await expect(button('library-policy')).toBeVisible()
+    await page.setViewportSize({ width: 360, height: 750 })
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
+    await button('End session').click()
+    await button('Delete workspace').click()
+    await expect(button('Sample workspace')).toBeVisible()
+  })
+
+  test('Expired server session returns to samples without saving to them', async ({ page }) => {
+    await page.goto('/')
+    await page.getByRole('button', { name: 'My workspace' }).click()
+    await page.getByRole('button', { name: 'Start workspace' }).click()
+    await expect(page.getByText(/Private session ·/)).toBeVisible()
+    await page.route('**/temporary/summary*', (r) =>
+      r.fulfill({
+        status: 410,
+        json: { detail: 'Expired' },
+        headers: { 'access-control-allow-origin': '*' },
+      }),
+    )
+    await page.reload()
+    await expect(page.getByRole('button', { name: 'Sample workspace' })).toBeVisible()
+    await page.locator('.own-documents button').click()
+    await expect(page.getByRole('button', { name: 'Start workspace' })).toBeVisible()
+  })
+}

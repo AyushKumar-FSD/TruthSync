@@ -31,11 +31,15 @@ import './styles.css'
 import './upgrade.css'
 import { ThemePicker } from './theme'
 import { Intro } from './intro'
+import { SessionBar, SessionDialog } from './own-documents'
 import { TimeMachine, Impact } from './temporal'
 import { Playground } from './playground'
 import {
   showcase,
   connected,
+  guestToken,
+  guestDeadline,
+  forgetSession,
   pages,
   spaces,
   unlock,
@@ -165,6 +169,9 @@ function SearchBox() {
 function Content({ panel: p }: { panel: Panel }): ReactNode {
   const { space, open, go, summary } = useApp()
   switch (p.kind) {
+    case 'start':
+    case 'end':
+      return <SessionDialog ending={p.kind === 'end'} />
     case 'demo':
       return <Demo />
     case 'verify':
@@ -212,7 +219,7 @@ function Content({ panel: p }: { panel: Panel }): ReactNode {
             <button className="link" onClick={() => open({ kind: 'help' })}>
               Help &amp; methodology <ArrowRight />
             </button>
-            {summary.actor !== 'local' && summary.role !== 'visitor' && (
+            {summary.actor !== 'local' && !['visitor', 'guest'].includes(summary.role) && (
               <button className="btn" onClick={() => location.reload()}>
                 Sign out
               </button>
@@ -229,9 +236,12 @@ function App() {
   const [hash, route] = useState(location.hash.slice(1))
   const [dest, query = ''] = hash.split('?')
   const page = Object.hasOwn(pages, dest) ? (dest as Page) : 'home'
-  const [space, switchTo] = useState<Space>(
-    !showcase && localStorage.getItem('truthsync-space') === 'workspace' ? 'workspace' : 'demo',
-  )
+  const [space, switchTo] = useState<Space>(() => {
+    if (guestToken() && sessionStorage.getItem('truthsync-private')) return 'workspace'
+    return !showcase && localStorage.getItem('truthsync-space') === 'workspace'
+      ? 'workspace'
+      : 'demo'
+  })
   const [menu, setMenu] = useState(false)
   const [mobile, setMobile] = useState(mobileLayout.matches)
   const [drawerOpen, setDrawerOpen] = useState(false)
@@ -273,10 +283,21 @@ function App() {
   useEffect(() => {
     if (showcase) connected.then(setLive)
   }, [])
-  const base = '/api/' + space
+  const privateSpace = space === 'workspace' && !!guestToken()
+  const base = privateSpace ? '/api/temporary' : '/api/' + space
   const { data: summary, error } = useData<Summary>(base + '/summary?days=' + days, version)
   function selectSpace(next: Space, destination: Page = 'overview') {
-    localStorage.setItem('truthsync-space', next)
+    if (summary?.role === 'visitor' && next === 'workspace' && !guestToken()) {
+      setMenu(false)
+      open({ kind: 'start' })
+      return
+    }
+    if (guestToken() && next === 'workspace') {
+      sessionStorage.setItem('truthsync-private', '1')
+    } else {
+      sessionStorage.removeItem('truthsync-private')
+      if (!showcase) localStorage.setItem('truthsync-space', next)
+    }
     switchTo(next)
     go(destination)
   }
@@ -285,7 +306,8 @@ function App() {
     // The landing page comparison always refers to the sample refund policy.
     if (page === 'home' && dest === 'impact') {
       switchTo('demo')
-      localStorage.setItem('truthsync-space', 'demo')
+      sessionStorage.removeItem('truthsync-private')
+      if (!showcase) localStorage.setItem('truthsync-space', 'demo')
       q = 'id=2'
     }
     location.hash = dest + (q ? '?' + q : '')
@@ -319,20 +341,41 @@ function App() {
     window.addEventListener('hashchange', onHash)
     window.addEventListener('locked', auth)
     window.addEventListener('keydown', keys)
-    const timer = showcase
-      ? undefined
-      : setInterval(() => {
-          if (!document.hidden) refresh()
-        }, 60000)
     return () => {
       window.removeEventListener('hashchange', onHash)
       window.removeEventListener('locked', auth)
       window.removeEventListener('keydown', keys)
-      clearInterval(timer)
     }
   }, [])
+  const local = summary && !['visitor', 'guest'].includes(summary.role)
   useEffect(() => {
-    document.title = pages[page] + ' · TruthSync'
+    if (!local) return
+    const timer = setInterval(() => {
+      if (!document.hidden) refresh()
+    }, 60000)
+    return () => clearInterval(timer)
+  }, [local])
+  const deadline = guestDeadline()
+  useEffect(() => {
+    function ended() {
+      if (privateSpace) {
+        switchTo('demo')
+        go('overview')
+        say('Private workspace ended. You’re back in the sample workspace.')
+      }
+    }
+    window.addEventListener('session-ended', ended)
+    const timer = deadline
+      ? setTimeout(forgetSession, Math.max(0, deadline - Date.now()))
+      : undefined
+    return () => {
+      clearTimeout(timer)
+      window.removeEventListener('session-ended', ended)
+    }
+  }, [deadline, privateSpace])
+  useEffect(() => {
+    document.title =
+      page === 'home' ? 'TruthSync · Verify AI answers' : pages[page] + ' · TruthSync'
   }, [page])
   useEffect(() => {
     const timer = setTimeout(() => say(''), 4500)
@@ -369,18 +412,40 @@ function App() {
       <main className="locked">
         <Loading error={error} />
         {error && (
-          <button className="btn" onClick={() => refresh()}>
-            Retry
-          </button>
+          <div className="actions">
+            <button className="btn" onClick={() => refresh()}>
+              Retry
+            </button>
+            {privateSpace && (
+              <button className="link" onClick={() => selectSpace('demo')}>
+                Back to samples
+              </button>
+            )}
+          </div>
         )}
       </main>
     )
   return (
     <Workspace.Provider
-      value={{ base, space, summary, version, days, setDays, go, open, query, refresh, selectSpace }}
+      value={{
+        base,
+        space,
+        summary,
+        version,
+        days,
+        setDays,
+        go,
+        open,
+        query,
+        refresh,
+        selectSpace,
+      }}
     >
       {page === 'home' ? (
-        <Intro />
+        <>
+          {privateSpace && <SessionBar />}
+          <Intro />
+        </>
       ) : (
         <div className={visible ? 'shell' : 'shell collapsed'}>
           {visible && <Side page={page} close={() => setDrawerOpen(false)} />}
@@ -401,21 +466,29 @@ function App() {
               </button>
               <i className="divider" />
               <div className="switcher">
-                {summary.role === 'visitor' ? (
-                  <span className="sample-label">Sample workspace</span>
-                ) : (
-                  <button onClick={() => setMenu(!menu)} aria-expanded={menu}>
-                    <Building2 /> {spaces[space]} <ChevronDown />
-                  </button>
-                )}
+                <button onClick={() => setMenu(!menu)} aria-expanded={menu}>
+                  <Building2 /> {summary.role === 'visitor' ? 'Sample workspace' : spaces[space]}{' '}
+                  <ChevronDown />
+                </button>
                 {menu && (
                   <>
-                    <button className="dismiss" aria-label="Close menu" onClick={() => setMenu(false)} />
+                    <button
+                      className="dismiss"
+                      aria-label="Close menu"
+                      onClick={() => setMenu(false)}
+                    />
                     <div className="menu card">
                       {(Object.keys(spaces) as Space[]).map((s) => (
-                        <button key={s} onClick={() => selectSpace(s)}>
+                        <button
+                          key={s}
+                          onClick={() =>
+                            selectSpace(s, s === 'workspace' ? 'knowledge' : 'overview')
+                          }
+                        >
                           {s === 'demo' ? <Sparkles /> : <Boxes />}
-                          {spaces[s]}
+                          {s === 'demo' && ['guest', 'visitor'].includes(summary.role)
+                            ? 'Sample workspace'
+                            : spaces[s]}
                           {s === space && <Check />}
                         </button>
                       ))}
@@ -433,7 +506,7 @@ function App() {
                 <kbd>Ctrl K</kbd>
               </button>
               <ThemePicker />
-              {summary.actor !== 'local' && summary.role !== 'visitor' && (
+              {summary.actor !== 'local' && !['visitor', 'guest'].includes(summary.role) && (
                 <button
                   className="avatar"
                   aria-label="Account and settings"
@@ -443,8 +516,9 @@ function App() {
                 </button>
               )}
             </header>
+            {privateSpace && <SessionBar />}
             <main key={space + hash}>
-              {showcase && ['lab', 'time', 'api'].includes(page) && (
+              {showcase && !privateSpace && ['lab', 'time', 'api'].includes(page) && (
                 <div role="status" className="showcase-status">
                   <span>Sample results · Dec 24, 2026</span>
                   <span>

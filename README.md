@@ -27,19 +27,37 @@ TruthSync checks AI-generated answers against the documents in force on a given 
 | What you want to try | Where to start |
 | --- | --- |
 | Check a new answer against built-in policies | Open the [public demo](https://truthsync-demo.onrender.com/) and choose **Check an answer**. |
-| Upload your files, publish revisions and approve corrections | [Run locally](#run-locally) and switch to **My workspace**. Follow the [illustrated guide](docs/TruthSync-Guide.pdf) or [download the PDF](https://github.com/AyushKumar-FSD/TruthSync/raw/refs/heads/main/docs/TruthSync-Guide.pdf). |
+| Try your own policy with no installation | On the [live website](https://truthsync-demo.onrender.com/), choose **My workspace → Start workspace**. Follow the [illustrated guide](docs/TruthSync-Guide.pdf) or [download the PDF](https://github.com/AyushKumar-FSD/TruthSync/raw/refs/heads/main/docs/TruthSync-Guide.pdf). |
+| Keep records beyond the demo or use OCR on scans | [Run locally](#run-locally) with SQLite or PostgreSQL. |
 
 [![TruthSync comparing a chatbot's refund answer with the active policy](docs/overview.png)](https://truthsync-demo.onrender.com/)
 
 ## Verify your own documents
 
-A clinic shortens its cancellation deadline from 48 hours to 24 hours. This walkthrough uses a fresh local workspace. The documents come from files you select. You can substitute your own title, rules and dates.
+Open [TruthSync](https://truthsync-demo.onrender.com/) and select **My workspace → Start workspace**. In the dashboard, the same option appears in the **Sample workspace** menu. Wait for the private session bar and the empty **Knowledge base**. No signup or local setup is required.
+
+**Use non-sensitive test documents.** Your browser reads the file. The server processes published text and answers in a separate, in-memory database. The session lasts **up to 30 minutes** and can end earlier if the free service sleeps, restarts or redeploys. Keep this tab open and export results before leaving.
+
+### Try a policy change with your own files
+
+A clinic shortens its cancellation deadline from 48 hours to 24 hours. Upload the example files or paste the text in the [screenshot guide](docs/TruthSync-Guide.pdf). You can substitute your own rules and dates.
 
 1. In **My workspace → Knowledge base**, choose **Add document**. Upload [cancellation-v1.txt](docs/examples/cancellation-v1.txt), enter `Appointment Cancellation Policy` as the title, set the effective date to January 1, 2025 and publish it.
 2. In **Verifications → Verify response**, enter `Customers must cancel at least 48 hours before their appointment.` Save it once with the date blank and once with June 15, 2025 selected. Both checks should show **Verified**.
 3. Open the policy in **Knowledge base** and select **Add new version**. Upload [cancellation-v2.txt](docs/examples/cancellation-v2.txt), effective December 1, 2025. After publication, the live check becomes **Outdated**. The June check stays **Verified**.
 4. Open the outdated result, compare the two citations and select **Review correction → Approve & recheck**. Open **History** to see the original answer, the automatic recheck and the approved correction.
-5. In **Bulk verification**, import [answers.txt](docs/examples/answers.txt). The four answers test all four verdicts. Open individual rows for their evidence or export a CSV from **Verifications**.
+5. In **Verifications → Verify response → Bulk verification**, import [answers.txt](docs/examples/answers.txt). The four results should be **Verified**, **Outdated**, **Contradiction** and **Unsupported**, in that order.
+6. Close the result, choose **Export CSV**, then select **End session → Delete workspace**. Closing the tab alone does not request immediate deletion.
+
+**Check that sample policies are excluded.** Start a fresh session, publish this [library policy PDF](docs/examples/library-policy.pdf) and verify “Library books can be borrowed for 21 days.” It should be **Verified**. Now try “You can request a refund within 30 days.” It should be **Unsupported** because the library policy says nothing about refunds.
+
+| Live session limits | Allowance |
+| --- | --- |
+| Upload | TXT, Markdown or a text PDF up to 10 pages. Each file can be up to 5 MB. |
+| Documents | 6 versions total, up to 8,000 characters and 40 statements per version, 80 statements across the workspace |
+| Verification | 25 saved answers, up to 10 per batch, 2,000 characters and 5 claims per answer |
+
+The free service limits concurrent sessions, request rates and storage. If it is full, try again later or use the sample tour.
 
 [See the screenshots and expected results in the PDF](docs/TruthSync-Guide.pdf) · [See the automated browser test](tests/workspace.spec.js)
 
@@ -51,7 +69,7 @@ A chatbot tells a customer, **“You can request a refund within 30 days.”** T
 2. Select **Publish v2 & recheck**. The December policy makes the current answer outdated. The January answer stays verified because the 30-day rule applied then.
 3. Select **Apply correction**. Inspect the 15-day answer and the passage from Refund Policy v2 that supports it.
 
-The public demo requires no sign-in. The tour and dashboard replay results from 13 fictional document versions and 1,428 sample submissions. Custom text goes to the live verifier, which can take [about a minute to start after inactivity](https://render.com/docs/free#spinning-down-on-idle). [Run locally](#run-locally) to upload documents and save reviews.
+The public demo requires no sign-in. The tour and dashboard replay results from 13 fictional document versions and 1,428 sample submissions. Custom text goes to the live verifier, which can take [about a minute to start after inactivity](https://render.com/docs/free#spinning-down-on-idle). **My workspace** always uses the live verifier and only your published sources. A failed live request never substitutes a sample result.
 
 ## How TruthSync evaluates a claim
 
@@ -70,7 +88,7 @@ An evidence score reflects the model output, retrieval match and source authorit
 
 ## Workspace features
 
-Upload PDF, Markdown or plain text and review the extracted text before publishing. Scanned PDFs support OCR. Verify up to 100 responses per batch or [connect your own chatbot](docs/engineering.md#integrate-a-chatbot). Compare rules across dates in **Time machine**, inspect conflicts in **Knowledge base** and track corrections in **Audit log**.
+Review the extracted PDF, Markdown or plain text before publishing. A self-hosted installation also supports OCR for scanned pages, batches of up to 100 answers and [chatbot integration](docs/engineering.md#integrate-a-chatbot). Compare rules across dates in **Time machine**, inspect conflicts in **Knowledge base** and track corrections in **Audit log**.
 
 Use the hamburger menu to show or hide navigation. The theme selector offers **Light**, **Dark** and **System default**. The browser remembers your choice.
 
@@ -140,7 +158,8 @@ Open [TruthSync on localhost](http://127.0.0.1:8000) and select **My workspace**
 | [API routes](server/app.py) | Validate requests and enforce role and workspace permissions |
 | [Verifier](server/engine.py) | Resolve dates, retrieve passages, compare claims and cite evidence |
 | [Storage and jobs](server/store.py) | Keep document versions, recheck saved answers and record events |
-| [Public demo](src/showcase.ts) | Replay the sample data exported from an isolated database |
+| [Visitor sessions](server/sessions.py) and [PDF reader](src/pdf.ts) | Isolate temporary data, expire access, limit usage and extract text in the browser |
+| [Public demo](src/showcase.ts) | Replay sample results only in the sample workspace |
 
 ### Architecture and deployment
 
@@ -152,14 +171,15 @@ Open [TruthSync on localhost](http://127.0.0.1:8000) and select **My workspace**
 | Storage | SQLite locally, PostgreSQL with Docker Compose |
 
 - **Private workspace** — Copy [`.env.example`](.env.example) to `.env`, set independent long random alphanumeric values for `POSTGRES_PASSWORD` and `TRUTHSYNC_KEY`, then run `docker compose up --build`. The app binds to localhost on port 8000. See [access and operations](docs/engineering.md#access-and-operations).
-- **Public demo** — The [Render blueprint](render.yaml) runs an isolated, read-only sample service with uploads, saved submissions, private endpoints and external models disabled. Follow the [static site guide](docs/engineering.md#static-demo) to serve the tour independently.
+- **Public demo** — The [Render blueprint](render.yaml) runs a read-only sample workspace and temporary, isolated visitor sessions. The persistent workspace, server-side PDF extraction and external model calls remain disabled on the public service. Follow the [static site guide](docs/engineering.md#static-demo) to serve the tour independently.
 
 ### Tests
 
 | Command | Coverage |
 | --- | --- |
 | `npm test` | Verification, API, PDF and OCR, reviews, access control and background jobs |
-| `npm run test:ui` | Playwright desktop and mobile flows, theme, menu, uploads and re-verification against a temporary workspace |
+| `npm run test:ui` | Playwright desktop and mobile flows, themes, uploads and re-verification in an isolated local database |
+| `npm run build:showcase` then `npm run test:ui` with `SHOWCASE=1` | Public build against a local public-mode verifier, including private sessions, PDF extraction, export, deletion, expiry and a sleeping backend |
 | `npm run benchmark` | Four evaluation suites, update replay, history scaling and HTTP load |
 
 Build before running browser tests. Use installed Edge on Windows or run `npx playwright install chromium` on Linux. Point `TRUTHSYNC_TEST_DATABASE` at a dedicated empty PostgreSQL database for the integration test. It writes sample data. Install [benchmark dependencies](requirements-benchmark.txt) before running the evaluation.

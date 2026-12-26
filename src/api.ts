@@ -73,7 +73,7 @@ export type Events = {
   }[]
 }
 export type Summary = {
-  role: 'admin' | 'reviewer' | 'developer' | 'visitor'
+  role: 'admin' | 'reviewer' | 'developer' | 'visitor' | 'guest'
   actor: string
   external: boolean
   latest: import('./temporal').Run | null
@@ -88,7 +88,7 @@ export type Summary = {
   corrected: number
 }
 export type Panel =
-  | { kind: 'verify' | 'demo' | 'help' | 'search' | 'profile' }
+  | { kind: 'verify' | 'demo' | 'help' | 'search' | 'profile' | 'start' | 'end' }
   | { kind: 'check'; id: number }
   | { kind: 'document'; id: number }
   | { kind: 'upload'; doc?: Doc }
@@ -126,6 +126,29 @@ export const Workspace = createContext<{
 }>(null!)
 export const useApp = () => useContext(Workspace)
 
+// Public session credentials belong to this tab and only travel to private API routes.
+const guestKey = 'truthsync-guest'
+export const guestToken = () => sessionStorage.getItem(guestKey)
+export const guestDeadline = () => Number(sessionStorage.getItem('truthsync-expires'))
+
+export async function startSession(signal: AbortSignal) {
+  const { token, lifetime } = await request<{ token: string; lifetime: number }>(
+    '/api/sessions',
+    {},
+    signal,
+  )
+  signal.throwIfAborted()
+  sessionStorage.setItem(guestKey, token)
+  sessionStorage.setItem('truthsync-expires', String(Date.now() + lifetime * 1000))
+}
+
+export function forgetSession() {
+  sessionStorage.removeItem(guestKey)
+  sessionStorage.removeItem('truthsync-expires')
+  sessionStorage.removeItem('truthsync-private')
+  window.dispatchEvent(new Event('session-ended'))
+}
+
 let token = ''
 export function unlock(value: string) {
   token = value
@@ -136,7 +159,11 @@ export async function request<T>(
   signal?: AbortSignal,
   csv = false,
 ): Promise<T> {
-  if (showcase) {
+  const temporary = url.startsWith('/api/temporary/')
+  const starting = url === '/api/sessions'
+  const bearer = temporary ? guestToken() : null
+  if (temporary && !bearer) throw new Error('Start a new workspace to continue.')
+  if (showcase && !temporary && !starting) {
     const cached = await (await import('./showcase')).replay(url, body)
     if (cached !== undefined) return cached as T
     if (!body || !['/api/demo/chat', '/api/demo/preview', '/api/sandbox/preview'].includes(url))
@@ -145,26 +172,38 @@ export async function request<T>(
     signal?.throwIfAborted()
   }
   const headers: Record<string, string> = {}
-  if (token && !showcase) headers.Authorization = 'Bearer ' + token
+  if (bearer) headers.Authorization = 'Bearer ' + bearer
+  else if (token && !showcase) headers.Authorization = 'Bearer ' + token
   const pdf = body instanceof File
   if (body) headers['Content-Type'] = pdf ? 'application/pdf' : 'application/json'
   const res = await fetch(server + url, {
     method: body ? 'POST' : 'GET',
-    signal: showcase
-      ? AbortSignal.any([...(signal ? [signal] : []), AbortSignal.timeout(90000)])
-      : signal,
+    signal:
+      showcase || temporary || starting
+        ? AbortSignal.any([...(signal ? [signal] : []), AbortSignal.timeout(90000)])
+        : signal,
     headers,
     body: pdf ? body : JSON.stringify(body),
   }).catch((error) => {
+    if ((temporary || starting) && !signal?.aborted)
+      throw new Error(
+        'Could not reach the private workspace. The server may be waking up. Please retry.',
+      )
     if (showcase && !signal?.aborted)
       throw new Error('Live verification is unavailable right now. Retry or choose a sample.')
     throw error
   })
+  if (temporary && bearer !== guestToken()) throw new Error('This session has ended.')
   if (!res.ok) {
+    if (temporary && res.status === 410) forgetSession()
     if (res.status === 401 && !showcase) window.dispatchEvent(new Event('locked'))
     const { detail } = await res.json().catch(() => ({}))
-    throw new Error(Array.isArray(detail) ? detail[0].msg : detail || 'Request failed. Please retry.')
+    throw new Error(
+      Array.isArray(detail) ? detail[0].msg : detail || 'Request failed. Please retry.',
+    )
   }
+  if (!csv && !res.headers.get('content-type')?.includes('application/json'))
+    throw new Error('The server is starting. Please retry in a minute.')
   return csv ? (res.blob() as Promise<T>) : res.json()
 }
 export function useData<T>(url: string, version = 0) {

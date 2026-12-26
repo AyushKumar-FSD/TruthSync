@@ -60,11 +60,22 @@ def connection(path):
 
         db = Postgres(path)
     else:
-        db = sqlite3.connect(path, timeout=30)
+        temporary = str(path).startswith("file:guest-")
+        db = sqlite3.connect(path, timeout=30, uri=temporary)
+        if temporary:
+            db.execute("PRAGMA max_page_count=512")  # 2 MiB per guest with 4 KiB SQLite pages.
         db.row_factory = sqlite3.Row
     try:
         with db:
             yield db
+    except sqlite3.OperationalError as exc:
+        if getattr(exc, "sqlite_errorcode", None) == sqlite3.SQLITE_FULL and str(path).startswith(
+            "file:guest-"
+        ):
+            raise ValueError(
+                "Session storage is full. Export your results and start a new workspace."
+            ) from None
+        raise
     finally:
         db.close()
 
