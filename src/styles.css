@@ -17,6 +17,7 @@
   --line: light-dark(#e3e6ef, #34384c);
   --accent-border: light-dark(#d3c8ff, #55497a);
   --accent-bg: light-dark(#f2efff, #302948);
+  --menu-shadow: 0 10px 30px light-dark(#1718301a, #0005), 0 2px 5px #1718300d;
   --green: light-dark(#06684d, #77e8c0);
   --green-bg: light-dark(#e2f8f0, #143b34);
   --red: light-dark(#b52542, #ff9eaf);
@@ -194,8 +195,7 @@ nav button.current {
   font-weight: 615;
 }
 nav button:not(.current):hover,
-.help:hover,
-.menu button:hover {
+.help:hover {
   background: var(--accent-bg);
 }
 nav button span {
@@ -299,6 +299,12 @@ nav button span {
 .switcher > button .lucide:last-child,
 .select .lucide:last-of-type {
   width: 15px;
+  color: var(--muted);
+}
+.switcher > button[aria-expanded='true'] .lucide:last-child,
+.select:has(select:open) .lucide:last-of-type {
+  rotate: 180deg;
+  color: var(--purple);
 }
 .dismiss {
   position: fixed;
@@ -309,20 +315,15 @@ nav button span {
 .switcher .menu {
   position: absolute;
   z-index: 5;
-  top: 36px;
+  top: calc(100% + 10px);
   left: -10px;
-  min-width: 230px;
-  padding: 6px;
+  width: min(230px, 100vw - 56px);
+  border-radius: 12px;
+  padding: 5px;
+  box-shadow: var(--menu-shadow);
 }
-.menu button {
-  padding: 12px;
-  border-radius: 8px;
-  width: 100%;
-  font-size: 13px;
-}
-.menu button .lucide:nth-child(2) {
+.menu button .lucide:nth-of-type(2) {
   margin-left: auto;
-  color: var(--purple);
 }
 .quick-search {
   margin-left: auto;
@@ -431,11 +432,14 @@ textarea,
   position: absolute;
   inset: 0;
   width: 100%;
+  height: 100%;
+  min-height: 0;
+  padding: 0;
   opacity: 0;
-  cursor: pointer;
 }
-.select:focus-within {
+.select:has(:focus-visible) {
   outline: 2px solid var(--purple);
+  outline-offset: 2px;
 }
 .btn .lucide {
   width: 16px;
@@ -934,6 +938,9 @@ tr:has(button):hover {
   flex: 1;
   max-width: 425px;
 }
+.controls select {
+  flex-basis: 144px;
+}
 .controls small {
   margin-left: auto;
 }
@@ -971,6 +978,118 @@ textarea {
   min-width: 0;
   max-width: 100%;
   accent-color: var(--purple);
+}
+select {
+  cursor: pointer;
+  color: var(--secondary);
+  font-weight: 500;
+  height: 39px;
+  text-overflow: ellipsis;
+}
+select:focus-visible {
+  outline-width: 2px;
+}
+select:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+select:hover:enabled {
+  border-color: var(--accent-border);
+}
+select:open,
+.btn.select:has(:open) {
+  border-color: var(--purple);
+  box-shadow: 0 0 0 3px var(--accent-bg);
+  outline: none;
+}
+option {
+  color: var(--text);
+  background: var(--surface);
+}
+.menu button,
+option {
+  width: 100%;
+  min-height: 37px;
+  padding: 8px 10px;
+  border-radius: 7px;
+  font-size: 13px;
+  line-height: 1.4;
+  font-weight: 480;
+}
+.menu button:hover,
+option:hover {
+  background: var(--canvas);
+}
+.menu button[aria-current],
+option:checked {
+  color: var(--purple);
+  background: var(--accent-bg);
+  font-weight: 600;
+}
+.menu button:focus-visible,
+option:focus-visible {
+  outline: 2px solid var(--purple);
+  outline-offset: -2px;
+}
+option:checked:focus-visible {
+  outline: 1px solid var(--accent-border);
+  outline-offset: -1px;
+}
+/* Enhance the native picker where supported, keeping keyboard and touch handling. */
+@supports (appearance: base-select) {
+  select,
+  ::picker(select) {
+    appearance: base-select;
+  }
+  select {
+    align-items: center;
+    gap: 12px;
+    overflow: hidden;
+    height: auto;
+    min-height: 39px;
+    padding-block: 8px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  select::picker-icon {
+    content: '';
+    width: 7px;
+    height: 7px;
+    border: solid var(--muted);
+    border-width: 0 1.6px 1.6px 0;
+    rotate: 45deg;
+    margin: -3px 3px 0 auto;
+    flex-shrink: 0;
+  }
+  select:open::picker-icon {
+    rotate: 225deg;
+    margin-top: 3px;
+    border-color: var(--purple);
+  }
+  ::picker(select) {
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 5px;
+    box-shadow: var(--menu-shadow);
+    margin-block: 5px;
+    min-width: max(168px, anchor-size(width));
+    max-width: calc(100vw - 24px);
+    max-height: min(320px, 48dvh);
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+  option {
+    gap: 12px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  option::checkmark {
+    order: 1;
+    margin-left: auto;
+    color: var(--purple);
+  }
 }
 textarea {
   resize: vertical;
@@ -1650,6 +1769,12 @@ pre {
   .controls .search {
     min-width: 100%;
   }
+  .controls select {
+    flex: 1 1 120px;
+    gap: 6px;
+    padding-inline: 9px;
+    font-size: 12px;
+  }
   .controls label {
     font-size: 12px;
   }
@@ -1694,7 +1819,7 @@ pre {
     gap: 6px;
     font-size: 12.5px;
   }
-  .switcher .lucide:first-child {
+  .switcher > button .lucide:first-child {
     display: none;
   }
   .topbar .avatar {
@@ -1827,8 +1952,7 @@ pre {
   }
 }
 @media (max-width: 385px) {
-  .spark,
-  .select .lucide:last-of-type {
+  .spark {
     display: none;
   }
   .metric-label {
@@ -1922,7 +2046,7 @@ a.link {
   .theme-picker .lucide:last-of-type {
     display: none;
   }
-  .theme-picker {
+  .btn.theme-picker {
     width: 34px;
     height: 34px;
     padding: 0;

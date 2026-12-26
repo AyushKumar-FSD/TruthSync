@@ -481,6 +481,7 @@ function App() {
                       {(Object.keys(spaces) as Space[]).map((s) => (
                         <button
                           key={s}
+                          aria-current={s === space ? 'true' : undefined}
                           onClick={() =>
                             selectSpace(s, s === 'workspace' ? 'knowledge' : 'overview')
                           }

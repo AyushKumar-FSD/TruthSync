@@ -67,6 +67,26 @@ test('Theme choices follow the device or override it across reloads', async ({ p
   expect(await background()).toBe(dark)
 })
 
+test('Dropdowns fit a narrow phone and support keyboard selection', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 720 })
+  await page.goto('/#verifications')
+  const status = page.getByLabel('Filter status')
+  await status.selectOption('contradiction')
+  await page.evaluate(() => document.fonts.ready)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
+  expect(await status.evaluate((el) => el.scrollWidth)).toBeLessThanOrEqual(
+    await status.evaluate((el) => el.clientWidth),
+  )
+  if (await page.evaluate(() => CSS.supports('appearance', 'base-select'))) {
+    await status.click()
+    const selected = status.locator('option:checked')
+    await expect(selected).toBeInViewport({ ratio: 1 })
+    await page.keyboard.press('Home')
+    await page.keyboard.press('Enter')
+    await expect(status).toHaveValue('')
+  }
+})
+
 test('Menu collapses on desktop and closes on mobile', async ({ page }) => {
   await page.goto('/#overview')
   const toggle = page.getByRole('button', { name: 'Toggle navigation' })
