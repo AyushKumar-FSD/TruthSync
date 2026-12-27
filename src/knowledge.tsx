@@ -104,7 +104,7 @@ export function Knowledge() {
             <small>{documents.length} versions processed</small>
           </div>
           <div className="scroll">
-            <table>
+            <table className="documents">
               <thead>
                 <tr>
                   <th>Document</th>

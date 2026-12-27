@@ -159,6 +159,9 @@
   background: var(--surface);
   border-radius: 14px;
 }
+.own-documents > div:first-child {
+  flex: 1 1 320px;
+}
 .own-documents p {
   color: var(--muted);
   margin-top: 5px;
@@ -231,21 +234,20 @@ details.padded[open] summary:before {
   }
   .intro .brand {
     font-size: 20px;
+    gap: 6px;
+  }
+  .intro .brand img {
+    width: 25px;
   }
   .intro header .actions {
     gap: 8px;
   }
   .intro header .btn {
+    height: 34px;
     font-size: 12px;
   }
   .intro header button .lucide {
     display: none;
-  }
-  .intro .brand {
-    gap: 6px;
-  }
-  .intro .brand img {
-    width: 25px;
   }
   .intro .own-documents {
     margin-top: 24px;
@@ -265,6 +267,9 @@ details.padded[open] summary:before {
   }
   .hero .actions button {
     height: 42px;
+  }
+  .proof .quote {
+    padding-top: 0;
   }
   .hero h1 {
     margin: 16px 0;
@@ -287,6 +292,7 @@ details.padded[open] summary:before {
 .scrub input[type='range'] {
   width: 100%;
   padding: 0;
+  margin: 0;
   cursor: pointer;
 }
 .diff {
@@ -306,14 +312,16 @@ details.padded[open] summary:before {
 }
 .impact-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
   gap: 10px;
 }
 .impact-grid > div {
+  min-width: 0;
   background: var(--canvas);
   border-radius: 11px;
   padding: 15px;
   display: grid;
+  align-content: start;
   gap: 6px;
 }
 .impact-grid strong {
@@ -374,16 +382,81 @@ details.padded[open] summary:before {
   display: grid;
   gap: 5px;
   overflow-wrap: anywhere;
-}
-.impact-grid > div {
-  min-width: 0;
+  justify-items: start;
 }
 nav {
   overflow-y: auto;
 }
-
-.bench-scroll ~ .version {
-  justify-items: start;
+@media (max-width: 1150px) {
+  .impact-grid:has(> :nth-child(6)) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 760px) {
+  .bench-scroll {
+    scroll-padding-left: 106px;
+  }
+  .bench-scroll table {
+    min-width: 0;
+    border-collapse: separate;
+    border-spacing: 0;
+    white-space: nowrap;
+  }
+  .bench-scroll :is(th, td):first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    padding-left: 10px;
+    box-shadow: 1px 0 var(--line);
+  }
+  .bench-scroll td:first-child {
+    background: var(--surface);
+  }
+  .bench-scroll .chosen td:first-child {
+    background: var(--accent-bg);
+  }
+  .bench-scroll .link {
+    min-width: 74px;
+    white-space: normal;
+  }
+}
+@media (max-width: 540px) {
+  .hero .actions button {
+    flex: 1 1 136px;
+  }
+  .own-documents .actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .own-documents {
+    padding: 16px;
+  }
+  .comparison-dates {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .comparison-dates input {
+    width: 100%;
+    padding-inline: 7px;
+  }
+  .comparison-dates button {
+    grid-area: 2 / 1 / 3 / -1;
+    justify-self: end;
+  }
+  .scrub .inline {
+    order: 1;
+    justify-content: center;
+    width: 100%;
+  }
+  .impact-grid:has(> :nth-child(6)) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .impact-grid > div {
+    padding: 12px;
+  }
+  .impact-grid strong {
+    font-size: 21px;
+  }
 }
 @media (min-width: 1050px) and (max-height: 900px) {
   .hero {
@@ -407,10 +480,10 @@ nav {
   align-items: center;
   justify-content: space-between;
   gap: 6px;
-  padding: 10px var(--pad);
+  padding: 10px var(--content-inset);
   background: var(--accent-bg);
   color: var(--secondary);
-  font-size: 13px;
+  font-size: clamp(12px, 3.5vw, 13px);
 }
 .session-bar .link {
   font-size: inherit;

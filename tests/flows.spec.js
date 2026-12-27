@@ -149,6 +149,8 @@ test('Phone layout and keyboard navigation', async ({ page }) => {
     'benchmarks',
     'lab',
     'knowledge',
+    'verifications',
+    'audit',
     'api',
     'review',
   ]) {
@@ -158,6 +160,13 @@ test('Phone layout and keyboard navigation', async ({ page }) => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth), hash).toBeLessThanOrEqual(
       390,
     )
+    if (hash === 'knowledge') {
+      await page.getByLabel('Include past versions').check()
+      const documents = page.locator('.documents')
+      await expect(documents.locator('.tag').first()).toBeVisible()
+      const fits = await documents.evaluate((table) => table.scrollWidth <= table.parentElement.clientWidth)
+      expect(fits).toBe(true)
+    }
     if (process.env.TOUR) await page.screenshot({ path: 'test-results/' + hash + '-mobile.png' })
   }
   await page.getByRole('button', { name: 'Toggle navigation' }).click()

@@ -161,6 +161,11 @@ test('A user upload changes a live answer, preserves a dated check and supports 
 
   await button('Add document').click()
   await publish(1, '2025-01-01')
+  const desktop = page.viewportSize()
+  await page.setViewportSize({ width: 320, height: 720 })
+  await expect(page.locator('.finding .link')).toContainText(policy)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
+  await page.setViewportSize(desktop)
   if (demo) {
     await expect(page.getByText('Re-verification report')).toBeVisible()
     await page.reload()

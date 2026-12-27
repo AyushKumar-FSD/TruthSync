@@ -96,7 +96,7 @@ export function TimeMachine() {
             Compare answer
           </button>
         </div>
-        <div className="row">
+        <div className="row comparison-dates">
           <label>
             Reference date
             <input type="date" value={first} onChange={(e) => setFirst(e.target.value)} />

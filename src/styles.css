@@ -40,6 +40,8 @@
   --side: 232px;
   --pad: 32px;
   --gap: 20px;
+  --content-width: 1580px;
+  --content-inset: calc(var(--pad) + max(0px, (100% - var(--content-width)) / 2));
 }
 body,
 h1,
@@ -244,7 +246,7 @@ nav button span {
   align-items: center;
   background: var(--surface);
   border-bottom: 1px solid var(--line);
-  padding: 0 var(--pad);
+  padding: 0 var(--content-inset);
   gap: 20px;
   color: var(--secondary);
 }
@@ -360,7 +362,7 @@ kbd {
   font-weight: 670;
 }
 main {
-  max-width: 1580px;
+  max-width: var(--content-width);
   margin: 0 auto;
   display: flex;
   flex-direction: column;
@@ -389,12 +391,18 @@ main {
 .heading {
   margin-bottom: 4px;
 }
+.heading .actions:empty {
+  display: none;
+}
 .actions,
-.inline,
 .controls,
 .notice {
   gap: 10px;
   flex-wrap: wrap;
+}
+.inline {
+  gap: 10px;
+  overflow-wrap: anywhere;
 }
 .btn,
 select,
@@ -659,6 +667,10 @@ textarea,
   top: 0;
   transform: translateX(-50%);
   text-align: center;
+}
+.datapoint:first-of-type,
+.datapoint:last-of-type {
+  max-width: 48px;
 }
 .datapoint span {
   white-space: nowrap;
@@ -936,6 +948,7 @@ tr:has(button):hover {
 }
 .controls .search {
   flex: 1;
+  min-width: 0;
   max-width: 425px;
 }
 .controls select {
@@ -1134,7 +1147,7 @@ input[type='checkbox'] {
 }
 .locked form {
   color: var(--text);
-  min-width: 330px;
+  width: min(330px, 100%);
 }
 .error,
 .notice {
@@ -1192,6 +1205,9 @@ dialog::backdrop {
 }
 .modal-body {
   padding: 23px 24px;
+}
+.modal-body > .row + .stack {
+  margin-top: 12px;
 }
 .stack {
   display: flex;
@@ -1272,8 +1288,19 @@ dialog::backdrop {
   border: 1px solid var(--line);
   border-radius: 13px;
   display: grid;
+  align-content: start;
+  overflow-wrap: anywhere;
   gap: 12px;
   min-width: 0;
+}
+.finding .link,
+.compact {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.finding .row {
+  flex-wrap: wrap;
+  row-gap: 6px;
 }
 .finding mark {
   padding: 2px 0;
@@ -1602,12 +1629,16 @@ pre {
   }
   .checks {
     font-size: 12px;
+    min-width: 0;
   }
   .checks th:nth-child(2) {
     width: 139px;
   }
 }
 @media (max-width: 985px) and (min-width: 901px) {
+  .controls select {
+    flex-basis: 130px;
+  }
   .metric {
     padding-inline: 10px;
   }
@@ -1674,9 +1705,6 @@ pre {
   }
   main {
     padding-top: 22px;
-  }
-  .checks {
-    min-width: 720px;
   }
   .checks th:nth-child(4) {
     width: 19%;
@@ -1761,6 +1789,7 @@ pre {
   }
   .list-row {
     flex-wrap: wrap;
+    row-gap: 6px;
   }
   .list-row .actions {
     width: 100%;
@@ -1777,9 +1806,6 @@ pre {
   }
   .controls label {
     font-size: 12px;
-  }
-  .checks {
-    min-width: 0;
   }
   .checks :is(td, th):nth-child(3),
   .checks :is(td, th):nth-child(4),
@@ -1807,6 +1833,53 @@ pre {
   .row {
     flex-wrap: wrap;
   }
+  .list-row > .lucide {
+    align-self: flex-start;
+  }
+  pre {
+    padding: 14px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font-size: 12px;
+  }
+}
+@media (max-width: 680px) {
+  .pair.lab {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .documents thead {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .documents tbody tr {
+    display: grid;
+    grid-template-columns: auto minmax(62px, auto) 1fr auto;
+    gap: 8px;
+    padding: 14px 16px;
+    align-items: center;
+    border-top: 1px solid var(--line);
+  }
+  .documents td {
+    border: none;
+    padding: 0;
+    font-size: 12px;
+  }
+  .documents td:first-child {
+    grid-area: 1 / 1 / 2 / -1;
+    padding-right: 24px;
+    font-size: 14px;
+    line-height: 1.45;
+  }
+  .documents td:last-child {
+    grid-area: 1 / 4;
+    justify-self: end;
+  }
+  .documents .tag {
+    margin-left: auto;
+  }
 }
 @media (max-width: 540px) {
   .topbar {
@@ -1833,10 +1906,7 @@ pre {
   .toggle {
     margin-left: 0;
   }
-  .heading h1 {
-    width: 100%;
-  }
-  .heading .actions {
+  .heading .actions:has(> :nth-child(2)) {
     width: 100%;
   }
   .heading .actions .btn {
@@ -1927,7 +1997,7 @@ pre {
     width: 133px;
   }
   .pair {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .btn {
     font-size: 12.5px;
@@ -1943,8 +2013,12 @@ pre {
   .finding {
     padding: 13px;
   }
-  .finding .row {
-    gap: 6px;
+  .toast {
+    inset: auto 16px 16px;
+    max-width: none;
+  }
+  .toast button {
+    margin-left: auto;
   }
   .steps button,
   .tabs button {
@@ -1952,6 +2026,10 @@ pre {
   }
 }
 @media (max-width: 385px) {
+  .tooltip {
+    min-width: 108px;
+    padding: 9px;
+  }
   .spark {
     display: none;
   }
@@ -2053,6 +2131,9 @@ a.link {
   }
 }
 @media (max-width: 370px) {
+  .controls small {
+    margin-left: 0;
+  }
   .topbar {
     gap: 7px;
     padding-inline: 10px;
